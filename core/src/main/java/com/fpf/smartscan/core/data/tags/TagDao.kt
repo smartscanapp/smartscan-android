@@ -41,102 +41,87 @@ interface TagDao {
     // Crossref count used as size to always use crossrefs as source of truth
     // and importantly so Flow automatically retriggers when crossrefs change
     @Query("""
-WITH active_media AS (
-    SELECT id, type, dateAdded, isDuplicate
-    FROM media_metadata
-    WHERE isTrashed = 0
-)
-SELECT
-    t.id AS tagId,
-    t.name,
-    counts.size,
-    counts.imageCount,
-    counts.duplicateImageCount,
-    latest.thumbNailId,
-    latest.thumbNailType
-FROM media_tag t
-JOIN (
     SELECT
-        c.tagId,
+        t.id AS tagId,
+        t.name,
         COUNT(*) AS size,
-        COUNT(CASE WHEN m.type = 0 THEN 1 END) AS imageCount,
-        COUNT(CASE WHEN m.type = 0 AND m.isDuplicate = 1 THEN 1 END) AS duplicateImageCount
-    FROM tag_crossref c
-    JOIN active_media m
-        ON m.id = c.mediaId
-        AND m.type = c.mediaType
-    GROUP BY c.tagId
-) counts
-    ON counts.tagId = t.id
-JOIN (
-    SELECT
-        c.tagId,
-        m.id AS thumbNailId,
-        m.type AS thumbNailType,
-        ROW_NUMBER() OVER (
-            PARTITION BY c.tagId
-            ORDER BY m.dateAdded DESC, m.id DESC
-        ) AS rn
-    FROM tag_crossref c
-    JOIN active_media m
-        ON m.id = c.mediaId
-        AND m.type = c.mediaType
-) latest
-    ON latest.tagId = t.id
-    AND latest.rn = 1
-ORDER BY counts.size DESC
+        SUM(CASE WHEN m.type = 0 THEN 1 ELSE 0 END) AS imageCount,
+        SUM(CASE WHEN m.type = 0 AND m.isDuplicate = 1 THEN 1 ELSE 0 END) AS duplicateImageCount,
+        (
+            SELECT c.mediaId
+            FROM tag_crossref c
+            JOIN media_metadata mm
+                ON mm.id = c.mediaId
+                AND mm.type = c.mediaType
+            WHERE c.tagId = t.id
+              AND mm.isTrashed = 0
+            ORDER BY mm.dateAdded DESC, mm.id DESC
+            LIMIT 1
+        ) AS thumbNailId,
+        (
+            SELECT c.mediaType
+            FROM tag_crossref c
+            JOIN media_metadata mm
+                ON mm.id = c.mediaId
+                AND mm.type = c.mediaType
+            WHERE c.tagId = t.id
+              AND mm.isTrashed = 0
+            ORDER BY mm.dateAdded DESC, mm.id DESC
+            LIMIT 1
+        ) AS thumbNailType
+    FROM media_tag t
+    JOIN tag_crossref ref
+        ON ref.tagId = t.id
+    JOIN media_metadata m
+        ON m.id = ref.mediaId
+        AND m.type = ref.mediaType
+        AND m.isTrashed = 0
+    GROUP BY t.id
+    ORDER BY size DESC
 """)
     fun getCollections(): Flow<List<TagCollectionData>>
 
     @Query("""
-WITH active_media AS (
-    SELECT id, type, dateAdded, isDuplicate
-    FROM media_metadata
-    WHERE isTrashed = 0
-)
-SELECT
-    t.id AS tagId,
-    t.name,
-    counts.size,
-    counts.imageCount,
-    counts.duplicateImageCount,
-    latest.thumbNailId,
-    latest.thumbNailType
-FROM media_tag t
-JOIN (
     SELECT
-        c.tagId,
+        t.id AS tagId,
+        t.name,
         COUNT(*) AS size,
-        COUNT(CASE WHEN m.type = 0 THEN 1 END) AS imageCount,
-        COUNT(CASE WHEN m.type = 0 AND m.isDuplicate = 1 THEN 1 END) AS duplicateImageCount
-    FROM tag_crossref c
-    JOIN active_media m
-        ON m.id = c.mediaId
-        AND m.type = c.mediaType
-    GROUP BY c.tagId
-) counts
-    ON counts.tagId = t.id
-JOIN (
-    SELECT
-        c.tagId,
-        m.id AS thumbNailId,
-        m.type AS thumbNailType,
-        ROW_NUMBER() OVER (
-            PARTITION BY c.tagId
-            ORDER BY m.dateAdded DESC, m.id DESC
-        ) AS rn
-    FROM tag_crossref c
-    JOIN active_media m
-        ON m.id = c.mediaId
-        AND m.type = c.mediaType
-) latest
-    ON latest.tagId = t.id
-    AND latest.rn = 1
-WHERE t.id IN (:tagIds)
-ORDER BY counts.size DESC
+        SUM(CASE WHEN m.type = 0 THEN 1 ELSE 0 END) AS imageCount,
+        SUM(CASE WHEN m.type = 0 AND m.isDuplicate = 1 THEN 1 ELSE 0 END) AS duplicateImageCount,
+        (
+            SELECT c.mediaId
+            FROM tag_crossref c
+            JOIN media_metadata mm
+                ON mm.id = c.mediaId
+                AND mm.type = c.mediaType
+            WHERE c.tagId = t.id
+              AND mm.isTrashed = 0
+            ORDER BY mm.dateAdded DESC, mm.id DESC
+            LIMIT 1
+        ) AS thumbNailId,
+        (
+            SELECT c.mediaType
+            FROM tag_crossref c
+            JOIN media_metadata mm
+                ON mm.id = c.mediaId
+                AND mm.type = c.mediaType
+            WHERE c.tagId = t.id
+              AND mm.isTrashed = 0
+            ORDER BY mm.dateAdded DESC, mm.id DESC
+            LIMIT 1
+        ) AS thumbNailType
+    FROM media_tag t
+    JOIN tag_crossref ref
+        ON ref.tagId = t.id
+    JOIN media_metadata m
+        ON m.id = ref.mediaId
+        AND m.type = ref.mediaType
+        AND m.isTrashed = 0
+    WHERE t.id IN (:tagIds)
+    GROUP BY t.id
+    ORDER BY size DESC
 """)
     suspend fun getCollections(tagIds: List<Long>): List<TagCollectionData>
-
 
     // MUST use ignore. Using replace will cause cascading deletes of cross refs
     @Transaction
