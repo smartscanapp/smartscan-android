@@ -37,86 +37,88 @@ interface ClusterMetadataDao {
     """
     )
     suspend fun getClustersForMedia(mediaIds: List<Long>, mediaType: MediaType): List<ClusterMetadataEntity>
+
+
     @Query("""
-WITH active_media AS (
-    SELECT id, type, dateAdded, isDuplicate
-    FROM media_metadata
-    WHERE isTrashed = 0
-)
-SELECT 
-    c.clusterId,
-    c.label,
-    COUNT(ref.mediaId) AS prototypeSize,
-    COUNT(CASE WHEN m.type = 0 THEN 1 END) AS imageCount,
-    COUNT(CASE WHEN m.type = 0 AND m.isDuplicate = 1 THEN 1 END) AS duplicateImageCount,
-    latest.mediaId AS thumbNailId,
-    latest.mediaType AS thumbNailType
-FROM cluster_metadata c
-JOIN media_cluster_crossref ref
-    ON ref.clusterId = c.clusterId
-JOIN active_media m
-    ON m.id = ref.mediaId
-    AND m.type = ref.mediaType
-JOIN (
     SELECT
-        ref.clusterId,
-        m.id AS mediaId,
-        m.type AS mediaType,
-        ROW_NUMBER() OVER (
-            PARTITION BY ref.clusterId
-            ORDER BY m.dateAdded DESC, m.id DESC
-        ) AS rowNum
-    FROM media_cluster_crossref ref
-    JOIN active_media m
+        c.clusterId,
+        c.label,
+        COUNT(*) AS prototypeSize,
+        SUM(CASE WHEN m.type = 0 THEN 1 ELSE 0 END) AS imageCount,
+        SUM(CASE WHEN m.type = 0 AND m.isDuplicate = 1 THEN 1 ELSE 0 END) AS duplicateImageCount,
+        (
+            SELECT r.mediaId
+            FROM media_cluster_crossref r
+            JOIN media_metadata mm
+                ON mm.id = r.mediaId
+                AND mm.type = r.mediaType
+            WHERE r.clusterId = c.clusterId
+              AND mm.isTrashed = 0
+            ORDER BY mm.dateAdded DESC, mm.id DESC
+            LIMIT 1
+        ) AS thumbNailId,
+        (
+            SELECT r.mediaType
+            FROM media_cluster_crossref r
+            JOIN media_metadata mm
+                ON mm.id = r.mediaId
+                AND mm.type = r.mediaType
+            WHERE r.clusterId = c.clusterId
+              AND mm.isTrashed = 0
+            ORDER BY mm.dateAdded DESC, mm.id DESC
+            LIMIT 1
+        ) AS thumbNailType
+    FROM cluster_metadata c
+    JOIN media_cluster_crossref ref
+        ON ref.clusterId = c.clusterId
+    JOIN media_metadata m
         ON m.id = ref.mediaId
         AND m.type = ref.mediaType
-) latest
-    ON latest.clusterId = c.clusterId
-    AND latest.rowNum = 1
-GROUP BY c.clusterId
-ORDER BY prototypeSize DESC
+        AND m.isTrashed = 0
+    GROUP BY c.clusterId
+    ORDER BY prototypeSize DESC
 """)
     fun getCollections(): Flow<List<AutoCollectionData>>
 
     @Query("""
-WITH active_media AS (
-    SELECT id, type, dateAdded, isDuplicate
-    FROM media_metadata
-    WHERE isTrashed = 0
-)
-SELECT 
-    c.clusterId,
-    c.label,
-    COUNT(ref.mediaId) AS prototypeSize,
-    COUNT(CASE WHEN m.type = 0 THEN 1 END) AS imageCount,
-    COUNT(CASE WHEN m.type = 0 AND m.isDuplicate = 1 THEN 1 END) AS duplicateImageCount,
-    latest.mediaId AS thumbNailId,
-    latest.mediaType AS thumbNailType
-FROM cluster_metadata c
-JOIN media_cluster_crossref ref
-    ON ref.clusterId = c.clusterId
-JOIN active_media m
-    ON m.id = ref.mediaId
-    AND m.type = ref.mediaType
-JOIN (
     SELECT
-        ref.clusterId,
-        m.id AS mediaId,
-        m.type AS mediaType,
-        ROW_NUMBER() OVER (
-            PARTITION BY ref.clusterId
-            ORDER BY m.dateAdded DESC, m.id DESC
-        ) AS rowNum
-    FROM media_cluster_crossref ref
-    JOIN active_media m
+        c.clusterId,
+        c.label,
+        COUNT(*) AS prototypeSize,
+        SUM(CASE WHEN m.type = 0 THEN 1 ELSE 0 END) AS imageCount,
+        SUM(CASE WHEN m.type = 0 AND m.isDuplicate = 1 THEN 1 ELSE 0 END) AS duplicateImageCount,
+        (
+            SELECT r.mediaId
+            FROM media_cluster_crossref r
+            JOIN media_metadata mm
+                ON mm.id = r.mediaId
+                AND mm.type = r.mediaType
+            WHERE r.clusterId = c.clusterId
+              AND mm.isTrashed = 0
+            ORDER BY mm.dateAdded DESC, mm.id DESC
+            LIMIT 1
+        ) AS thumbNailId,
+        (
+            SELECT r.mediaType
+            FROM media_cluster_crossref r
+            JOIN media_metadata mm
+                ON mm.id = r.mediaId
+                AND mm.type = r.mediaType
+            WHERE r.clusterId = c.clusterId
+              AND mm.isTrashed = 0
+            ORDER BY mm.dateAdded DESC, mm.id DESC
+            LIMIT 1
+        ) AS thumbNailType
+    FROM cluster_metadata c
+    JOIN media_cluster_crossref ref
+        ON ref.clusterId = c.clusterId
+    JOIN media_metadata m
         ON m.id = ref.mediaId
         AND m.type = ref.mediaType
-) latest
-    ON latest.clusterId = c.clusterId
-    AND latest.rowNum = 1
-WHERE c.clusterId IN (:clusterIds)
-GROUP BY c.clusterId
-ORDER BY prototypeSize DESC
+        AND m.isTrashed = 0
+    WHERE c.clusterId IN (:clusterIds)
+    GROUP BY c.clusterId
+    ORDER BY prototypeSize DESC
 """)
     fun getCollections(clusterIds: List<Long>): List<AutoCollectionData>
 
