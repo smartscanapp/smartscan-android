@@ -9,7 +9,6 @@ import android.net.Uri
 import android.util.Log
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.ui.platform.Clipboard
-import androidx.core.content.edit
 import kotlinx.coroutines.launch
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -58,7 +57,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.json.Json
 
 class SearchViewModel(
     application: Application,
@@ -286,12 +284,8 @@ class SearchViewModel(
     }
 
     private suspend fun handleSearchResult(queryResults: List<Long>) {
-        if (queryResults.isEmpty()) {
-            _state.update{it.copy(error = getApplication<Application>().getString(R.string.search_error_no_results))}
-        }else{
-            val duplicateCount = mediaMetadataRepository.countDuplicatesByIds(queryResults, _state.value.mediaType)
-            _state.update{ it.copy(resultIds = queryResults.toSet(), duplicateCount=duplicateCount)}
-        }
+        val duplicateCount = mediaMetadataRepository.countDuplicatesByIds(queryResults, _state.value.mediaType)
+        _state.update{ it.copy(resultIds = queryResults.toSet(), duplicateCount=duplicateCount)}
     }
 
     private fun viewResult(item: MediaItem){
