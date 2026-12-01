@@ -114,7 +114,7 @@ class SearchViewModel(
         .distinctUntilChanged()
         .flatMapLatest { (filters, sortBy, resultIds) ->
 
-            if (resultIds.isEmpty()) {
+            if (resultIds.isNullOrEmpty()) {
                 flowOf(PagingData.empty())
             } else {
                 Pager(
@@ -128,7 +128,7 @@ class SearchViewModel(
                         SearchPagingSource(
                             filter = filters.toMediaFilter(),
                             sortBy=sortBy,
-                            resultIds = _state.value.resultIds.toList(),
+                            resultIds = _state.value.resultIds!!.toList(),
                             mediaMetadataRepository = mediaMetadataRepository,
                         )
                     }
@@ -233,7 +233,7 @@ class SearchViewModel(
 
     private fun reset(){
         _state.update{ it.copy(
-            resultIds = emptySet(),
+            resultIds = null,
             selection = SelectionState(),
             resultToView = null,
             error = null,
@@ -296,7 +296,7 @@ class SearchViewModel(
 
     private fun viewResult(item: MediaItem){
         if(!canOpenUri(getApplication(), item.uri)){
-            _state.update { currentState -> currentState.copy(resultIds = currentState.resultIds.filter{it != item.id}.toSet()) }
+            _state.update { currentState -> currentState.copy(resultIds = currentState.resultIds?.filter{it != item.id}?.toSet()) }
             return
         }
         _state.update{it.copy(resultToView = item)}
@@ -372,7 +372,8 @@ class SearchViewModel(
 
     private suspend fun getAllResults(): MutableSet<MediaItem> {
         val currentState = _state.value
-        val mediaMetadataList = mediaMetadataRepository.getByIds(currentState.resultIds.toList(), currentState.mediaType, isDuplicate = currentState.filter.isDuplicate)
+        val resultIds = currentState.resultIds?: return mutableSetOf()
+        val mediaMetadataList = mediaMetadataRepository.getByIds(resultIds.toList(), currentState.mediaType, isDuplicate = currentState.filter.isDuplicate)
         return  mediaMetadataList.map { it.toItem() }.toMutableSet()
     }
     private suspend fun getMediaMatchingTag(tagName: String?, mediaType: MediaType, startDateFilter: Long? = null, endDateFilter: Long? = null): List<Long>{

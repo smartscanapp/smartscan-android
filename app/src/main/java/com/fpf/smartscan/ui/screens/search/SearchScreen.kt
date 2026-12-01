@@ -255,7 +255,7 @@ fun SearchScreen(
     }
 
     LaunchedEffect(state.resultIds) {
-        if(state.resultIds.isEmpty()) offset = 0
+        if(state.resultIds.isNullOrEmpty()) offset = 0
     }
 
     LaunchedEffect(Unit) {
@@ -317,7 +317,7 @@ fun SearchScreen(
         }
     }
 
-    BackHandler(enabled = state.selection.isSelecting || state.resultIds.isNotEmpty()) {
+    BackHandler(enabled = state.selection.isSelecting || !state.resultIds.isNullOrEmpty()) {
         searchViewModel.onAction(SearchAction.Reset)
     }
 
@@ -359,7 +359,7 @@ fun SearchScreen(
              isVisible = true,
              onOffsetChange = { offset = it },
              maxCollapsePx = maxCollapsePx,
-             headerRow = if (state.totalResults > 0) {
+             headerRow = if (state.hasResult) {
                  { Header("${state.totalResults} Results") }
              } else null,
              itemContent = { item ->
