@@ -36,11 +36,16 @@ fun Collapsable(
     children: @Composable () -> Unit,
 ) {
     var expanded by rememberSaveable { mutableStateOf(initialValue) }
+    var previousCollapse by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(collapse) {
-        if(collapse == true){
+        val shouldCollapse = collapse == true
+
+        if (shouldCollapse && !previousCollapse) {
             expanded = false
         }
+
+        previousCollapse = shouldCollapse
     }
 
     Column(modifier = modifier) {
