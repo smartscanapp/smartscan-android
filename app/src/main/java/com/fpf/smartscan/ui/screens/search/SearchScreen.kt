@@ -149,27 +149,34 @@ fun SearchScreen(
         }
     }
 
+    val allTime = stringResource(R.string.all_time)
+    val pastWeek = stringResource(R.string.past_week)
+    val pastMonth = stringResource(R.string.past_month)
+    val pastYear = stringResource(R.string.past_year)
+
     val dateOptions = remember {
         val calendar = Calendar.getInstance(TimeZone.getTimeZone("UTC"))
         listOf(
-            "Past week" to (calendar.clone() as Calendar).apply {
+            allTime to null,
+            pastWeek to (calendar.clone() as Calendar).apply {
                 add(Calendar.DAY_OF_YEAR, -7)
             }.timeInMillis / 1000,
-            "Past month" to (calendar.clone() as Calendar).apply {
+            pastMonth to (calendar.clone() as Calendar).apply {
                 add(Calendar.MONTH, -1)
             }.timeInMillis / 1000,
-            "Past year" to (calendar.clone() as Calendar).apply {
+            pastYear to (calendar.clone() as Calendar).apply {
                 add(Calendar.YEAR, -1)
             }.timeInMillis / 1000
         )
     }
 
     val duplicateOptions = remember {
-        listOf(true, false)
+        listOf(true, false, null)
     }.map {
         when (it) {
-            true -> stringResource(R.string.only_button)
-            false -> stringResource(R.string.hide_action)
+            true -> stringResource(R.string.only_duplicates)
+            false -> stringResource(R.string.hide_duplicates)
+            null -> stringResource(R.string.show_duplicates)
         } to it
     }
 
@@ -404,23 +411,21 @@ fun SearchScreen(
                      onRemoveUploadedImage = { searchViewModel.onAction(SearchAction.RemoveUploadedImage) }
                  )
                  FilterControls(
+                     modifier = Modifier.padding( bottom = 16.dp),
                      duplicateFilter = state.filter.isDuplicate,
                      mediaTypeFilter = state.filter.mediaType,
                      dateFilter = state.filter.startDate,
                      mediaTypeOptions = mediaTypeOptions,
                      duplicateOptions = duplicateOptions,
                      dateOptions = dateOptions,
-                     collapse = state.totalResults > 0 || state.loading,
                      onDuplicateChange = {
-                         val value = if (state.filter.isDuplicate == it) null else it
-                         searchViewModel.onAction(SearchAction.SetDuplicateFilter(value))
+                         searchViewModel.onAction(SearchAction.SetDuplicateFilter(it))
                      },
                      onDateChange = {
-                         val value = if (state.filter.startDate == it) null else it
-                         searchViewModel.onAction(SearchAction.SetStartDateFilter(value))
+                         searchViewModel.onAction(SearchAction.SetStartDateFilter(it))
                      },
-                     onMediaTypeChange = {
-                         searchViewModel.onAction(SearchAction.SetMediaTypeFilter(it))
+                     onMediaTypeChange = { type ->
+                         type?.let {searchViewModel.onAction(SearchAction.SetMediaTypeFilter(it))}
                      }
 
                  )

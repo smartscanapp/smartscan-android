@@ -72,11 +72,14 @@
     <string name="edit_description">Edit description</string>
     <string name="description">Description</string>
     <string name="edit">Edit</string>
-
-    <!--Buttons-->
-    <string name="include_button">Include</string>
-    <string name="exclude_button">Exclude</string>
-    <string name="only_button">Only</string>
+    <string name="date">Date</string>
+    <string name="show_duplicates">Show duplicates</string>
+    <string name="hide_duplicates">Hide duplicates</string>
+    <string name="only_duplicates">Only duplicates</string>
+    <string name="past_week">Past week</string>
+    <string name="past_month">Past month</string>
+    <string name="past_year">Past year</string>
+    <string name="all_time">All time</string>
 
     <!--Alerts / Message-->
     <string name="alert_space_not_allowed">Spaces are not allowed</string>

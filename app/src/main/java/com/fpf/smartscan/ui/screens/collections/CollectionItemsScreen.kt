@@ -515,9 +515,9 @@ fun CollectionItemsScreen(
         isVisible = showDuplicateOptions,
         title = stringResource(R.string.duplicate_label),
         options = listOf(true, false, null).map{ when(it){
-            true -> stringResource(R.string.only_button)
-            false -> stringResource(R.string.exclude_button)
-            else -> stringResource(R.string.include_button)
+            true -> stringResource(R.string.only_duplicates)
+            false -> stringResource(R.string.hide_duplicates)
+            else -> stringResource(R.string.show_duplicates)
         } to it},
         selectedOption = state.filter.isDuplicate,
         onSelect = {
