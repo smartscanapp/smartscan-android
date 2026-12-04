@@ -46,7 +46,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.paging.compose.collectAsLazyPagingItems
-import androidx.paging.compose.itemKey
 import com.fpf.smartscan.R
 import com.fpf.smartscan.core.media.MediaItem
 import com.fpf.smartscan.navigation.TopBarState
@@ -58,16 +57,13 @@ import com.fpf.smartscan.ui.components.common.SlideRevealBox
 import com.fpf.smartscan.ui.components.common.ActionBar
 import com.fpf.smartscan.ui.action.ActionConfig
 import com.fpf.smartscan.ui.components.common.Grid
-import com.fpf.smartscan.ui.components.common.StaggeredGrid
 import com.fpf.smartscan.ui.components.media.MediaItemCard
 import com.fpf.smartscan.ui.components.media.MediaViewer
 import com.fpf.smartscan.ui.components.placeholders.EmptyItemsScreen
 import com.fpf.smartscan.ui.shared.MediaViewModel
-import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.StateFlow
 import org.koin.compose.viewmodel.koinViewModel
 
-@OptIn(FlowPreview::class)
 @Composable
 fun BinScreen(
     appSettings: StateFlow<AppSettings>,
@@ -245,12 +241,12 @@ fun BinScreen(
                         isChecked = { item in state.selection.selectedItems || (state.selection.selectAll && item !in state.selection.excludedItems)},
                         onError = mediaViewModel::onErrorAsyncImage
                     )
-                }
-            )
-
-            EmptyItemsScreen(
-                isVisible = items.itemCount == 0,
-                description = stringResource(R.string.bin_description)
+                },
+                placeholder = {
+                    EmptyItemsScreen(
+                    isVisible = items.itemCount == 0,
+                    description = stringResource(R.string.bin_description)
+                )}
             )
         }
 
