@@ -55,7 +55,7 @@ object DataSyncHelper {
         mediaType: MediaType,
     ): List<Long> {
         try {
-            val existingIdsFromMetadata = mediaMetadataRepository.getIds(mediaType)
+            val existingIdsFromMetadata = mediaMetadataRepository.getIds(mediaType, isTrashed = null)
             if (existingIdsFromMetadata.isEmpty()) return emptyList()
 
             val accessibleMediaIds = when (mediaType) {

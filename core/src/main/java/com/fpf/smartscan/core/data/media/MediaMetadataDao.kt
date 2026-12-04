@@ -42,11 +42,11 @@ interface MediaMetadataDao {
         SELECT id 
         FROM media_metadata 
         WHERE (:type IS NULL OR type = :type)
-            AND isTrashed = :isTrashed
+            AND( :isTrashed IS NULL OR isTrashed = :isTrashed)
             AND (:isDuplicate IS NULL OR isDuplicate = :isDuplicate)
             """
     )
-    suspend fun getIds(type: MediaType?, isTrashed: Boolean, isDuplicate: Boolean?): List<Long>
+    suspend fun getIds(type: MediaType?, isTrashed: Boolean?, isDuplicate: Boolean?): List<Long>
 
     @Query("""
         SELECT id, type
