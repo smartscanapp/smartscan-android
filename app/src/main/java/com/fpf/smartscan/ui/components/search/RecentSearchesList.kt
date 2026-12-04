@@ -85,7 +85,7 @@ fun RecentSearchesList(
                         horizontalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
                         Text(
-                            style = MaterialTheme.typography.bodySmall,
+                            style = MaterialTheme.typography.bodyMedium,
                             text = query,
                             color = MaterialTheme.colorScheme.onSurface,
                             maxLines = 1,
