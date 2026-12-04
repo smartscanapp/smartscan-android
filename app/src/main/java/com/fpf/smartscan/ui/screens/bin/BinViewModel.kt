@@ -77,7 +77,6 @@ class BinViewModel(
     private suspend fun load(){
         val trashedIdsMap = mediaMetadataRepository.getIds(isTrashed = true)
         _state.update { it.copy(trashedIds = trashedIdsMap) }
-        Log.d(TAG, "Loading complete results: ${trashedIdsMap.size}")
     }
 
     fun onAction(action: BinAction){
