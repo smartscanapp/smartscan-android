@@ -82,6 +82,7 @@
     <string name="all_time">All time</string>
 
     <!--Alerts / Message-->
+    <string name="model_download_failed">Model download failed</string>
     <string name="alert_space_not_allowed">Spaces are not allowed</string>
     <string name="alert_scan_refresh_description">Manually trigger scan for new media (auto-updates daily).</string>
     <string name="alert_scan_rebuild_description">Delete and re-create the entire index.</string>

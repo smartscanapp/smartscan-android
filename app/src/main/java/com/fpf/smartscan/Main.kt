@@ -1,5 +1,6 @@
 package com.fpf.smartscan
 
+import android.widget.Toast
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.*
@@ -93,6 +94,7 @@ fun Main(
     val modelDownloadProgress by mainViewModel.modelDownloadProgress.collectAsState()
     val installedModels by mainViewModel.installedModels.collectAsState()
     val modelDownloadRequired =  ModelName.ALL_MINILM_L6_V2 !in installedModels
+    val downloadFailedMessage = stringResource(R.string.model_download_failed)
 
     var hasStoragePermission by remember { mutableStateOf(false) }
 
@@ -133,6 +135,10 @@ fun Main(
     }
 
     LaunchedEffect(modelDownloadStatus) {
+        if(modelDownloadStatus ==  ModelDownloadStatus.FAILED){
+            Toast.makeText(context, downloadFailedMessage, Toast.LENGTH_SHORT).show()
+        }
+
         if (modelDownloadStatus in listOf(ModelDownloadStatus.COMPLETE, ModelDownloadStatus.FAILED)) {
             mainViewModel.resetModelProgress()
         }
