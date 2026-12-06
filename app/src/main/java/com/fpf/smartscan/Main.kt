@@ -49,6 +49,8 @@ import com.fpf.smartscan.ui.screens.settings.SettingsDetailScreen
 import com.fpf.smartscan.ui.screens.settings.SettingsScreen
 import com.fpf.smartscan.ui.screens.settings.SettingsViewModel
 import com.fpf.smartscan.ui.shared.MediaViewModel
+import com.fpf.smartscan.utils.isNetworkAvailable
+import com.fpf.smartscan.utils.rememberNetworkAvailable
 import com.fpf.smartscansdk.ml.models.ModelName
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -90,6 +92,7 @@ fun Main(
     var requiredMediaTypeToIndex by remember { mutableStateOf<MediaType?>(null) }
 
     // Model downloading
+    val networkAvailable = rememberNetworkAvailable(context)
     val modelDownloadStatus by mainViewModel.modelDownloadStatus.collectAsState()
     val modelDownloadProgress by mainViewModel.modelDownloadProgress.collectAsState()
     val installedModels by mainViewModel.installedModels.collectAsState()
@@ -152,6 +155,7 @@ fun Main(
                 onClose = { mainViewModel.closeUpdatePopUp() },
             )
             else -> DownloadModelScreen(
+                networkAvailable=networkAvailable,
                 message = stringResource(R.string.download_model_message),
                 onDownload = { mainViewModel.downloadModel() }
             )

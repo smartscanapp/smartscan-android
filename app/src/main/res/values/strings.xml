@@ -82,6 +82,8 @@
     <string name="all_time">All time</string>
 
     <!--Alerts / Message-->
+    No internet connection. Connect to Wi-Fi or mobile data to download the model.
+    <string name="no_internet_connection_download_model">No internet connection. Connect to Wi-Fi or mobile data to download the model.</string>
     <string name="model_download_failed">Model download failed</string>
     <string name="alert_space_not_allowed">Spaces are not allowed</string>
     <string name="alert_scan_refresh_description">Manually trigger scan for new media (auto-updates daily).</string>
