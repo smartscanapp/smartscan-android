@@ -12,7 +12,7 @@ import com.fpf.smartscansdk.core.embeddings.FileEmbeddingStore
 import com.fpf.smartscansdk.core.embeddings.ImageEmbeddingProvider
 import com.fpf.smartscansdk.core.embeddings.QueryResult
 import com.fpf.smartscansdk.core.embeddings.TextEmbeddingProvider
-import com.fpf.smartscansdk.core.embeddings.getSimilarities
+import com.fpf.smartscansdk.core.embeddings.dot
 import com.fpf.smartscansdk.core.embeddings.normalizeL2
 import com.fpf.smartscansdk.core.embeddings.toQInt8Embed
 import com.fpf.smartscansdk.core.media.getBitmapFromUri
@@ -222,7 +222,7 @@ class SearchEngine(
         val size = embeddings.size
         if (size < 2) return 0f
 
-        val sims = getSimilarities(embeddings[0], embeddings.drop(1))
+        val sims = embeddings.drop(1) dot embeddings[0]
         if (sims.isEmpty()) return 0f
 
         val meanSim = sims.average().toFloat()

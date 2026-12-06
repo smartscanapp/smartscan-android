@@ -17,8 +17,8 @@ import com.fpf.smartscansdk.core.cluster.IncrementalClusterer
 import com.fpf.smartscansdk.core.embeddings.Embedding
 import com.fpf.smartscansdk.core.embeddings.FileEmbeddingStore
 import com.fpf.smartscansdk.core.embeddings.StoredEmbedding
+import com.fpf.smartscansdk.core.embeddings.dot
 import com.fpf.smartscansdk.core.embeddings.generatePrototypeEmbedding
-import com.fpf.smartscansdk.core.embeddings.getSimilarities
 import com.fpf.smartscansdk.core.embeddings.toQInt8Embed
 import kotlinx.coroutines.flow.first
 import java.io.File
@@ -269,7 +269,7 @@ class ClusterManager(
 
     private fun computeClusterMetrics(embeddings: List<Embedding> ): Triple<Embedding, Float, Float>{
         val prototypeEmbedding = generatePrototypeEmbedding(embeddings)
-        val sims = getSimilarities(prototypeEmbedding, embeddings)
+        val sims = embeddings dot prototypeEmbedding
         val meanSim = sims.average().toFloat()
         val stdSim = sqrt(sims.map { (it - meanSim) * (it - meanSim) }.average()).toFloat()
         return Triple(prototypeEmbedding, meanSim, stdSim)
