@@ -91,7 +91,9 @@ fun CollectionsScreen(
         CollectionType.CLUSTER -> clusterCollections
         CollectionType.TAG -> tagCollections
     }
-    val isCollectionVisible = (tagCollections.isNotEmpty() && state.collectionType == CollectionType.TAG) || (clusterCollections.isNotEmpty() && state.collectionType == CollectionType.CLUSTER)
+    val isTagCollection = state.collectionType == CollectionType.TAG
+    val isClusterCollection = state.collectionType == CollectionType.CLUSTER
+    val isCollectionVisible = (tagCollections.isNotEmpty() && isTagCollection) || (clusterCollections.isNotEmpty() && isClusterCollection)
 
     val context = LocalContext.current
 
@@ -105,7 +107,7 @@ fun CollectionsScreen(
     val actionBarActions: List<ActionConfig> = listOf(
         ActionConfig(label = stringResource(R.string.merge_action), { isMergingCollections = true }, enabled = !state.loading, icon = Icons.Filled.Merge),
         ActionConfig( label = stringResource(R.string.rename_action), { isRenamingCollection = true }, enabled = state.selection.selectedItems.size == 1, icon = Icons.Filled.DriveFileRenameOutline),
-        ActionConfig(label = stringResource(R.string.delete_action), { isDeletingCollection = true }, enabled = state.collectionType == CollectionType.TAG, icon = Icons.Filled.Delete)
+        ActionConfig(label = stringResource(R.string.delete_action), { isDeletingCollection = true }, enabled = isTagCollection, icon = Icons.Filled.Delete)
     )
 
     val menuActions: List<MenuActionConfig> = listOf(
@@ -227,7 +229,7 @@ fun CollectionsScreen(
                         .weight(1f)
                         .clip(RoundedCornerShape(12.dp))
                         .background(
-                            if (state.collectionType == CollectionType.CLUSTER)
+                            if (isClusterCollection)
                                 MaterialTheme.colorScheme.primaryContainer
                             else
                                 MaterialTheme.colorScheme.surfaceContainer
@@ -243,7 +245,7 @@ fun CollectionsScreen(
                     Text(
                         "Auto",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = if (state.collectionType == CollectionType.CLUSTER)
+                        color = if (isClusterCollection)
                             MaterialTheme.colorScheme.onPrimaryContainer
                         else
                             MaterialTheme.colorScheme.onSurface
@@ -262,7 +264,7 @@ fun CollectionsScreen(
                         .weight(1f)
                         .clip(RoundedCornerShape(12.dp))
                         .background(
-                            if (state.collectionType == CollectionType.TAG)
+                            if (isTagCollection)
                                 MaterialTheme.colorScheme.primaryContainer
                             else
                                 MaterialTheme.colorScheme.surfaceContainer
@@ -278,7 +280,7 @@ fun CollectionsScreen(
                     Text(
                         "Tags",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = if (state.collectionType == CollectionType.TAG)
+                        color = if (isTagCollection)
                             MaterialTheme.colorScheme.onPrimaryContainer
                         else
                             MaterialTheme.colorScheme.onSurface
@@ -362,12 +364,12 @@ fun CollectionsScreen(
         placeholder = stringResource(R.string.placeholders_collection_name),
         onClose = { isRenamingCollection = false },
         onConfirm = {
-                newName -> viewModel.onAction(CollectionAction.RenameCollection(newName))
+                newName -> viewModel.onAction(CollectionAction.RenameCollection(newName.trim()))
             isRenamingCollection = false
         },
         leadingIcon = { Icon(Icons.Filled.Tag, contentDescription = "Tag", tint = MaterialTheme.colorScheme.primary) },
         onValueChange = {
-            if (!it.text.contains(" ")) {
+            if (!it.text.contains(" ") || isClusterCollection) {
                 true
             } else {
                 Toast.makeText(context, spaceNotAllowedMessage, Toast.LENGTH_SHORT).show()
