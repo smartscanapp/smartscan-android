@@ -222,7 +222,7 @@
     <string name="update_fix_slow_data_loading">Fixed bug that caused app data like Collections to load slowly</string>
     <string name="update_fix_search_loading">Fixed bug that caused searches to load slowly</string>
     <string name="update_improve_search_routing">Improved routing between search models</string>
-    <string name="update_improve_search_filters">Improved filter design in search screen</string>
+    <string name="update_improve_search_screen">Improved search screen design</string>
     <string name="update_copy_media_description">Added long press to copy media description</string>
     <string name="update_minor_improvements">Other minor improvements and bug fixes</string>
 </resources>
