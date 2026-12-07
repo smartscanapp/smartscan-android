@@ -17,8 +17,8 @@ extensions.configure<ApplicationExtension> {
         applicationId = "com.fpf.smartscan"
         minSdk = 30
         targetSdk = 36
-        versionCode = 25
-        versionName = "2.0.1"
+        versionCode = 26
+        versionName = "2.0.2"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -45,8 +45,8 @@ extensions.configure<ApplicationExtension> {
 
 
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_11
-        targetCompatibility = JavaVersion.VERSION_11
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
     }
 
     buildFeatures {
@@ -112,6 +112,6 @@ dependencies {
 
 kotlin {
     compilerOptions {
-        jvmTarget.set(JvmTarget.JVM_11)
+        jvmTarget.set(JvmTarget.JVM_17)
     }
 }

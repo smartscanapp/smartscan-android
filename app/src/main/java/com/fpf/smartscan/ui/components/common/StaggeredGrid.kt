@@ -1,5 +1,10 @@
-package com.fpf.smartscan.ui.components.collections
+package com.fpf.smartscan.ui.components.common
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -8,22 +13,18 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridScope
+import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
+import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
+import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
+import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -33,29 +34,83 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.unit.dp
-import com.fpf.smartscan.core.media.MediaCollection
+import androidx.paging.compose.LazyPagingItems
+import androidx.paging.compose.itemKey
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 @Composable
-fun MediaCollectionsList(
+fun <T : Any> StaggeredGrid(
+    items: LazyPagingItems<T>,
     isVisible: Boolean,
-    items: List<MediaCollection>,
-    onItemClick: (MediaCollection) -> Unit,
-    onLongItemClick: ((item: MediaCollection) -> Unit)? = null,
-    selectedItems: Set<MediaCollection> = emptySet(),
-    excludedItems: Set<MediaCollection> = emptySet(),
-    onOffsetChange: ((Int) -> Unit)? = null,
-    numGridColumns: Int = 3,
+    numGridColumns: Int = 2,
     maxCollapsePx: Int = 0,
-    isSelecting: Boolean = false,
-    selectAll: Boolean = false,
+    key: ((T) -> Any)? = null,
+    onOffsetChange: ((Int) -> Unit)? = null,
+    itemContent: @Composable (T) -> Unit,
+    headerRow: (@Composable () -> Unit)? = null,
+    children: (@Composable () -> Unit)? = null,
+) {
+    StaggeredGridContainer(
+        isVisible = isVisible,
+        numGridColumns = numGridColumns,
+        maxCollapsePx = maxCollapsePx,
+        onOffsetChange = onOffsetChange,
+        headerRow = headerRow,
+        children = children,
+        gridItems = { gridScope ->
+            gridScope.items(
+                count = items.itemCount,
+                key = key?.let{ keyFunction -> items.itemKey { keyFunction(it) }}
+            ) { index -> items[index]?.let{itemContent(it)}?: return@items }
+        }
+    )
+}
 
-    ) {
+@Composable
+fun <T : Any> StaggeredGrid(
+    items: List<T>,
+    isVisible: Boolean,
+    numGridColumns: Int = 2,
+    maxCollapsePx: Int = 0,
+    key: ((T) -> Any)? = null,
+    onOffsetChange: ((Int) -> Unit)? = null,
+    itemContent: @Composable (T) -> Unit,
+    headerRow: (@Composable () -> Unit)? = null,
+    children: (@Composable () -> Unit)? = null,
+) {
+    StaggeredGridContainer(
+        isVisible = isVisible,
+        numGridColumns = numGridColumns,
+        maxCollapsePx = maxCollapsePx,
+        onOffsetChange = onOffsetChange,
+        headerRow = headerRow,
+        children = children,
+        gridItems = { gridScope ->
+            gridScope.items(
+                count = items.size,
+                key = key?.let { itemKey -> { index -> itemKey(items[index]) } }
+            ) { index -> itemContent(items[index]) }
+        }
+    )
+}
+
+
+
+@Composable
+private fun StaggeredGridContainer(
+    isVisible: Boolean,
+    numGridColumns: Int = 2,
+    maxCollapsePx: Int = 0,
+    gridItems: (LazyStaggeredGridScope) -> Unit,
+    onOffsetChange:( (Int) -> Unit)? = null,
+    headerRow: (@Composable () -> Unit)? = null,
+    children: (@Composable () -> Unit)? = null,
+) {
     if (!isVisible) return
 
     val scope = rememberCoroutineScope()
-    val gridState = rememberLazyGridState()
+    val gridState = rememberLazyStaggeredGridState()
 
     var showScrollToTop by remember { mutableStateOf(false) }
     var totalScrollPx by remember { mutableIntStateOf(0) }
@@ -105,26 +160,22 @@ fun MediaCollectionsList(
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        LazyVerticalGrid(
+
+        LazyVerticalStaggeredGrid (
+            columns = StaggeredGridCells.Fixed(numGridColumns),
             state = gridState,
-            columns = GridCells.Fixed(numGridColumns),
             modifier = Modifier
                 .fillMaxSize()
                 .nestedScroll(connection),
             contentPadding = PaddingValues(0.dp)
         ) {
-            items(
-                items = items,
-                key = { it.id }
-            ) { item ->
-                CollectionCard(
-                    item =item,
-                    isSelecting = isSelecting,
-                    onItemClick=onItemClick,
-                    onLongItemClick =onLongItemClick,
-                    isChecked = {item in selectedItems || (selectAll && item !in excludedItems)}
-                )
+            item(span = StaggeredGridItemSpan.FullLine) {
+                children?.invoke()
             }
+            item(span = StaggeredGridItemSpan.FullLine) {
+                headerRow?.invoke()
+            }
+            gridItems(this)
         }
 
         AnimatedVisibility(
@@ -137,12 +188,12 @@ fun MediaCollectionsList(
         ) {
             FloatingActionButton(
                 onClick = {
-                scope.launch {
-                    showScrollToTop = false
-                    onOffsetChange?.invoke(0)
-                    gridState.scrollToItem(0)
-                }
-            },
+                    scope.launch {
+                        showScrollToTop = false
+                        onOffsetChange?.invoke(0)
+                        gridState.scrollToItem(0)
+                    }
+                },
                 elevation = FloatingActionButtonDefaults.elevation(
                     defaultElevation = 0.dp,
                     pressedElevation = 0.dp,
@@ -150,8 +201,12 @@ fun MediaCollectionsList(
                     hoveredElevation = 0.dp
                 )
             ) {
-                Icon(Icons.Default.KeyboardArrowUp, contentDescription = "Scroll to Top")
+                Icon(
+                    Icons.Default.KeyboardArrowUp,
+                    contentDescription = "Scroll to Top"
+                )
             }
         }
     }
 }
+

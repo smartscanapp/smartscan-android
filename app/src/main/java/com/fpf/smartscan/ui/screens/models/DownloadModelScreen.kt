@@ -1,5 +1,6 @@
 package com.fpf.smartscan.ui.screens.models
 
+import android.net.Network
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -24,12 +25,15 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.fpf.smartscan.R
+import com.fpf.smartscan.utils.isNetworkAvailable
 
 @Composable
 fun DownloadModelScreen(
     message: String,
+    networkAvailable: Boolean,
     onDownload: () -> Unit,
 ) {
+
     Box(
         contentAlignment = Alignment.CenterStart,
         modifier = Modifier
@@ -63,10 +67,20 @@ fun DownloadModelScreen(
                 color = MaterialTheme.colorScheme.onSurface
             )
 
+            if (!networkAvailable) {
+                Spacer(modifier = Modifier.height(12.dp))
+                Text(
+                    text = stringResource(R.string.no_internet_connection_download_model),
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+
             Spacer(modifier = Modifier.height(16.dp))
 
             Button(
                 onClick = onDownload,
+                enabled = networkAvailable,
                 modifier = Modifier.align(Alignment.Start),
 
                 ) {

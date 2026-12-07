@@ -50,21 +50,22 @@ import androidx.compose.ui.zIndex
 import com.fpf.smartscan.ui.components.modals.SelectorModal
 import com.fpf.smartscan.ui.components.common.SlideRevealBox
 import com.fpf.smartscan.ui.components.modals.TextInputModal
-import com.fpf.smartscan.ui.components.collections.MediaCollectionsList
 import com.fpf.smartscan.ui.screens.collections.CollectionsViewModel.Companion.TOP_N
 import kotlinx.coroutines.FlowPreview
 import com.fpf.smartscan.R
 import androidx.compose.ui.res.stringResource
 import com.fpf.smartscan.events.CollectionEventType
-import com.fpf.smartscan.core.media.CollectionType
-import com.fpf.smartscan.core.media.MediaCollection
-import com.fpf.smartscan.core.media.MediaCollection.Companion.UNLABELLED_COLLECTION
+import com.fpf.smartscan.core.collections.CollectionType
+import com.fpf.smartscan.core.collections.MediaCollection
+import com.fpf.smartscan.core.collections.MediaCollection.Companion.UNLABELLED_COLLECTION
 import com.fpf.smartscan.navigation.TopBarState
 import com.fpf.smartscan.ui.components.common.SelectionHeaderRow
 import com.fpf.smartscan.ui.components.common.ActionBar
 import com.fpf.smartscan.ui.action.ActionConfig
 import com.fpf.smartscan.ui.action.MenuActionConfig
+import com.fpf.smartscan.ui.components.collections.CollectionCard
 import com.fpf.smartscan.ui.components.common.DropDownMenuWrapper
+import com.fpf.smartscan.ui.components.common.Grid
 import org.koin.compose.viewmodel.koinViewModel
 
 
@@ -90,7 +91,9 @@ fun CollectionsScreen(
         CollectionType.CLUSTER -> clusterCollections
         CollectionType.TAG -> tagCollections
     }
-    val isCollectionVisible = (tagCollections.isNotEmpty() && state.collectionType == CollectionType.TAG) || (clusterCollections.isNotEmpty() && state.collectionType == CollectionType.CLUSTER)
+    val isTagCollection = state.collectionType == CollectionType.TAG
+    val isClusterCollection = state.collectionType == CollectionType.CLUSTER
+    val isCollectionVisible = (tagCollections.isNotEmpty() && isTagCollection) || (clusterCollections.isNotEmpty() && isClusterCollection)
 
     val context = LocalContext.current
 
@@ -104,7 +107,7 @@ fun CollectionsScreen(
     val actionBarActions: List<ActionConfig> = listOf(
         ActionConfig(label = stringResource(R.string.merge_action), { isMergingCollections = true }, enabled = !state.loading, icon = Icons.Filled.Merge),
         ActionConfig( label = stringResource(R.string.rename_action), { isRenamingCollection = true }, enabled = state.selection.selectedItems.size == 1, icon = Icons.Filled.DriveFileRenameOutline),
-        ActionConfig(label = stringResource(R.string.delete_action), { isDeletingCollection = true }, enabled = state.collectionType == CollectionType.TAG, icon = Icons.Filled.Delete)
+        ActionConfig(label = stringResource(R.string.delete_action), { isDeletingCollection = true }, enabled = isTagCollection, icon = Icons.Filled.Delete)
     )
 
     val menuActions: List<MenuActionConfig> = listOf(
@@ -226,7 +229,7 @@ fun CollectionsScreen(
                         .weight(1f)
                         .clip(RoundedCornerShape(12.dp))
                         .background(
-                            if (state.collectionType == CollectionType.CLUSTER)
+                            if (isClusterCollection)
                                 MaterialTheme.colorScheme.primaryContainer
                             else
                                 MaterialTheme.colorScheme.surfaceContainer
@@ -242,7 +245,7 @@ fun CollectionsScreen(
                     Text(
                         "Auto",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = if (state.collectionType == CollectionType.CLUSTER)
+                        color = if (isClusterCollection)
                             MaterialTheme.colorScheme.onPrimaryContainer
                         else
                             MaterialTheme.colorScheme.onSurface
@@ -261,7 +264,7 @@ fun CollectionsScreen(
                         .weight(1f)
                         .clip(RoundedCornerShape(12.dp))
                         .background(
-                            if (state.collectionType == CollectionType.TAG)
+                            if (isTagCollection)
                                 MaterialTheme.colorScheme.primaryContainer
                             else
                                 MaterialTheme.colorScheme.surfaceContainer
@@ -277,7 +280,7 @@ fun CollectionsScreen(
                     Text(
                         "Tags",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = if (state.collectionType == CollectionType.TAG)
+                        color = if (isTagCollection)
                             MaterialTheme.colorScheme.onPrimaryContainer
                         else
                             MaterialTheme.colorScheme.onSurface
@@ -300,28 +303,32 @@ fun CollectionsScreen(
                 Spacer(modifier = Modifier.height(16.dp))
             }
 
-            MediaCollectionsList(
-                isVisible = isCollectionVisible,
-                numGridColumns = 3,
+            Grid(
                 items = collections,
-                isSelecting = state.selection.isSelecting,
-                selectAll = state.selection.selectAll,
-                selectedItems = state.selection.selectedItems,
-                excludedItems = state.selection.excludedItems,
-                onItemClick = {
-                    if(state.selection.isSelecting){
-                        viewModel.onAction(CollectionAction.ToggleSelectedCollection(it))
-                    }else{
-                        viewModel.onAction(CollectionAction.SetCollectionToView(it))
-                    }
-                              },
-                onLongItemClick = {
-                    viewModel.onAction(CollectionAction.ToggleSelectionMode)
-                    viewModel.onAction(CollectionAction.ToggleSelectedCollection(it))
-                    offset = 0
-                },
-                onOffsetChange = {  offset = it },
+                numGridColumns = 3,
+                key = {it.id},
+                isVisible = isCollectionVisible,
+                onOffsetChange = { offset = it },
                 maxCollapsePx = maxCollapsablePx,
+                itemContent = { item ->
+                    CollectionCard(
+                        item=item,
+                        onItemClick = {
+                            if(state.selection.isSelecting){
+                                viewModel.onAction(CollectionAction.ToggleSelectedCollection(it))
+                            }else{
+                                viewModel.onAction(CollectionAction.SetCollectionToView(it))
+                            }
+                        },
+                        onLongItemClick = {
+                            viewModel.onAction(CollectionAction.ToggleSelectionMode)
+                            viewModel.onAction(CollectionAction.ToggleSelectedCollection(it))
+                            offset = 0
+                        },
+                        isSelecting = state.selection.isSelecting,
+                        isChecked = { item in state.selection.selectedItems || ( state.selection.selectAll && item !in  state.selection.excludedItems)},
+                    )
+                }
             )
 
             EmptyCollectionScreen(isVisible = !isCollectionVisible, isMainScanRequired =isMainScanRequired, collectionType = state.collectionType )
@@ -357,12 +364,12 @@ fun CollectionsScreen(
         placeholder = stringResource(R.string.placeholders_collection_name),
         onClose = { isRenamingCollection = false },
         onConfirm = {
-                newName -> viewModel.onAction(CollectionAction.RenameCollection(newName))
+                newName -> viewModel.onAction(CollectionAction.RenameCollection(newName.trim()))
             isRenamingCollection = false
         },
         leadingIcon = { Icon(Icons.Filled.Tag, contentDescription = "Tag", tint = MaterialTheme.colorScheme.primary) },
         onValueChange = {
-            if (!it.text.contains(" ")) {
+            if (!it.text.contains(" ") || isClusterCollection) {
                 true
             } else {
                 Toast.makeText(context, spaceNotAllowedMessage, Toast.LENGTH_SHORT).show()

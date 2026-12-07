@@ -1,6 +1,7 @@
 package com.fpf.smartscan.ui.screens.search
 
 import android.app.Activity
+import android.net.Uri
 import android.provider.MediaStore
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
@@ -41,38 +42,36 @@ import androidx.compose.ui.zIndex
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.fpf.smartscan.R
 import com.fpf.smartscan.events.SearchEventType
-import com.fpf.smartscan.core.media.MediaCollection
+import com.fpf.smartscan.core.collections.MediaCollection
 import com.fpf.smartscan.core.media.MediaItem
 import com.fpf.smartscan.core.media.MediaType
 import com.fpf.smartscan.core.media.format
 import com.fpf.smartscan.navigation.TopBarState
 import com.fpf.smartscan.core.search.SearchQuery
 import com.fpf.smartscan.settings.AppSettings
-import com.fpf.smartscan.ui.components.common.LoadingIndicator
 import com.fpf.smartscan.ui.components.media.MediaViewer
 import com.fpf.smartscan.ui.components.common.SelectionHeaderRow
 import com.fpf.smartscan.ui.components.common.SlideRevealBox
-import com.fpf.smartscan.ui.components.pickers.DatePickerModal
-import com.fpf.smartscan.ui.components.modals.BottomSheet
 import com.fpf.smartscan.ui.components.search.AutoCompleter
-import com.fpf.smartscan.ui.components.search.ImageSearcher
-import com.fpf.smartscan.ui.components.search.SearchBar
 import com.fpf.smartscan.ui.components.tags.TagAdder
 import com.fpf.smartscan.ui.components.common.ActionBar
 import com.fpf.smartscan.ui.action.ActionConfig
 import com.fpf.smartscan.ui.action.MenuActionConfig
 import com.fpf.smartscan.ui.components.common.DropDownMenuWrapper
-import com.fpf.smartscan.ui.components.media.MediaItemsList
-import com.fpf.smartscan.ui.components.pickers.OptionPicker
+import com.fpf.smartscan.ui.components.common.Grid
+import com.fpf.smartscan.ui.components.common.Header
+import com.fpf.smartscan.ui.components.media.MediaItemCard
 import com.fpf.smartscan.ui.components.search.RecentSearchesList
-import com.fpf.smartscan.ui.components.pickers.DateRangePicker
+import com.fpf.smartscan.ui.components.search.FilterControls
+import com.fpf.smartscan.ui.components.search.MultiModalSearcher
 import com.fpf.smartscan.ui.shared.MediaViewModel
-import com.fpf.smartscan.utils.toEpochSeconds
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.debounce
 import org.koin.compose.viewmodel.koinViewModel
+import java.util.Calendar
+import java.util.TimeZone
 import kotlin.collections.map
 import kotlin.math.max
 import kotlin.time.Duration.Companion.milliseconds
@@ -112,6 +111,7 @@ fun SearchScreen(
         stringResource(R.string.placeholders_search_by_tag_query),
     )
     val searchResultsVisible = searchResults.itemCount > 0
+    val searchEnabled =  hasStoragePermission && !state.loading
     var mediaItems by remember {mutableStateOf<List<MediaItem>?>(null)}
 
     // Dynamic hide animation
@@ -120,7 +120,7 @@ fun SearchScreen(
     val density = LocalDensity.current
     val actionBarHeight = 70
     val actionBarHeightPx = with(density) {actionBarHeight.dp.toPx() }
-    val searchBarHeightPx = with(density) { (if(state.queryImage != null) 200 else 120).dp.toPx() }
+    val searchBarHeightPx = with(density) { (if(state.queryImage != null) 240 else 120).dp.toPx() }
     val maxCollapsePx = max(actionBarHeightPx, searchBarHeightPx).toInt()
 
     var showMenu by remember { mutableStateOf(false) }
@@ -130,13 +130,12 @@ fun SearchScreen(
     var showMoreActions by remember { mutableStateOf(false) }
     var showRecentSearches by remember { mutableStateOf(false) }
 
-    // Filters
-    var showMediaTypeOptions by remember { mutableStateOf(false) }
-    var showDuplicateOptions by remember { mutableStateOf(false) }
-    var showDateRangePicker by remember { mutableStateOf(false) }
-    var showStartDatePicker by remember { mutableStateOf(false) }
-    var showEndDatePicker by remember { mutableStateOf(false) }
-
+    val imagePickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent(),
+        onResult = { uri: Uri? ->
+            uri?.let { searchViewModel.onAction(SearchAction.SetQueryImageAndSearch(it)) }
+        }
+    )
 
     val trashLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartIntentSenderForResult()
@@ -150,22 +149,42 @@ fun SearchScreen(
         }
     }
 
+    val allTime = stringResource(R.string.all_time)
+    val pastWeek = stringResource(R.string.past_week)
+    val pastMonth = stringResource(R.string.past_month)
+    val pastYear = stringResource(R.string.past_year)
+
+    val dateOptions = remember {
+        val calendar = Calendar.getInstance(TimeZone.getTimeZone("UTC"))
+        listOf(
+            allTime to null,
+            pastWeek to (calendar.clone() as Calendar).apply {
+                add(Calendar.DAY_OF_YEAR, -7)
+            }.timeInMillis / 1000,
+            pastMonth to (calendar.clone() as Calendar).apply {
+                add(Calendar.MONTH, -1)
+            }.timeInMillis / 1000,
+            pastYear to (calendar.clone() as Calendar).apply {
+                add(Calendar.YEAR, -1)
+            }.timeInMillis / 1000
+        )
+    }
+
+    val duplicateOptions = remember {
+        listOf(true, false, null)
+    }.map {
+        when (it) {
+            true -> stringResource(R.string.only_duplicates)
+            false -> stringResource(R.string.hide_duplicates)
+            null -> stringResource(R.string.show_duplicates)
+        } to it
+    }
+
+    val mediaTypeOptions = remember {
+        MediaType.entries.map { it.format() to it }
+    }
+
     val menuActions: List<MenuActionConfig> = listOf(
-        MenuActionConfig.Button(
-            label = stringResource(R.string.media_type_title),
-            onClick = { showMediaTypeOptions = true },
-            enabled = !state.loading,
-        ),
-        MenuActionConfig.Button(
-            label = stringResource(R.string.duplicate_label),
-            onClick = { showDuplicateOptions = true },
-            enabled = !state.loading,
-        ),
-        MenuActionConfig.Button(
-            label = stringResource(R.string.search_date_range_label),
-            onClick = { showDateRangePicker = true },
-            enabled = !state.loading,
-        ),
         MenuActionConfig.Button(
             label = stringResource(R.string.title_recycle_bin),
             onClick = { onNavigateToRecyclingBin() },
@@ -243,7 +262,7 @@ fun SearchScreen(
     }
 
     LaunchedEffect(state.resultIds) {
-        if(state.resultIds.isEmpty()) offset = 0
+        if(state.resultIds.isNullOrEmpty()) offset = 0
     }
 
     LaunchedEffect(Unit) {
@@ -305,7 +324,7 @@ fun SearchScreen(
         }
     }
 
-    BackHandler(enabled = state.selection.isSelecting || state.resultIds.isNotEmpty()) {
+    BackHandler(enabled = state.selection.isSelecting || !state.resultIds.isNullOrEmpty()) {
         searchViewModel.onAction(SearchAction.Reset)
     }
 
@@ -317,140 +336,129 @@ fun SearchScreen(
                 .fillMaxSize()
                 .padding(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Top
+            verticalArrangement = Arrangement.Center
         ) {
-            if(!hasStoragePermission && !state.loading){
-                Text(
-                    text = stringResource(R.string.search_storage_permissions),
-                    color = Color.Red,
-                    modifier = Modifier.padding(vertical=8.dp),
-                    style = MaterialTheme.typography.bodyMedium
-                )
-            }
-            if (state.queryImage != null) {
-                SlideRevealBox(
-                    reverse = true,
-                    offsetPx = offset,
-                    modifier = Modifier
-                        .zIndex(1f)
-                        .heightIn(max = 180.dp)
-                        .padding(bottom = 8.dp)
-                ) {
-                    Column {
-                        if (state.selection.isSelecting) {
-                            SelectionHeaderRow (
-                                selectedCount = state.selection.selectedCount,
-                                checked = (state.selection.selectAll && state.selection.excludedItems.isEmpty()) || (state.selection.selectedItems.size == state.totalResults),
-                                onSelectAllChange = {searchViewModel.onAction(SearchAction.SetSelectAll(it))}
-                            )
-                        }
+         if (!hasStoragePermission && !state.loading) {
+             Text(
+                 text = stringResource(R.string.search_storage_permissions),
+                 color = Color.Red,
+                 modifier = Modifier.padding(vertical = 8.dp),
+                 style = MaterialTheme.typography.bodyMedium
+             )
+         }
 
-                        ImageSearcher(
-                            uri = state.queryImage,
-                            mediaType = state.mediaType,
-                            imageSize = 140.dp,
-                            onSearch = {
-                                searchViewModel.onAction(SearchAction.Search)
-                            },
-                            onMediaTypeChange = { searchViewModel.onAction(SearchAction.SetMediaTypeFilter(it)) },
-                            onRemoveImage = {
-                                searchViewModel.onAction(SearchAction.RemoveUploadedImage)
-                            }
-                        )
-                    }
-                }
-            } else {
-                SlideRevealBox(
-                    reverse = true,
-                    offsetPx = offset,
-                    modifier = Modifier
-                        .padding(bottom = 8.dp)
-                        .heightIn(max = 120.dp)
+         SlideRevealBox(
+             isVisible = state.selection.isSelecting,
+             offsetPx = offset,
+             modifier = Modifier.zIndex(1f).fillMaxWidth()
+         ) {
+             SelectionHeaderRow(
+                 selectedCount = state.selection.selectedCount,
+                 checked = (state.selection.selectAll && state.selection.excludedItems.isEmpty()) || (state.selection.selectedItems.size == state.totalResults),
+                 onSelectAllChange = { searchViewModel.onAction(SearchAction.SetSelectAll(it)) }
+             )
+         }
 
-                ) {
-                    Column {
-                        if (state.selection.isSelecting) {
-                            SelectionHeaderRow (
-                                selectedCount = state.selection.selectedCount,
-                                checked = state.selection.selectAll && state.selection.excludedItems.isEmpty(),
-                                onSelectAllChange = {searchViewModel.onAction(SearchAction.SetSelectAll(it))}
-                            )
-                        }
+         Grid(
+             items = searchResults,
+             numGridColumns = appSettings.resultsPerRow,
+             key = { it.id },
+             isVisible = true,
+             onOffsetChange = { offset = it },
+             maxCollapsePx = maxCollapsePx,
+             headerRow = if (state.hasResult) {
+                 { Header("${state.totalResults} Results") }
+             } else null,
+             itemContent = { item ->
+                 MediaItemCard(
+                     item = item,
+                     onItemClick = {
+                         if (state.selection.isSelecting) {
+                             searchViewModel.onAction(SearchAction.ToggleSelectedResult(it))
+                         } else {
+                             searchViewModel.onAction(SearchAction.ViewResult(it))
+                         }
+                     },
+                     onLongItemClick = {
+                         searchViewModel.onAction(SearchAction.ToggleSelectionMode)
+                         searchViewModel.onAction(SearchAction.ToggleSelectedResult(it))
+                         offset = 0
+                     },
+                     isSelecting = state.selection.isSelecting,
+                     isChecked = { item in state.selection.selectedItems || (state.selection.selectAll && item !in state.selection.excludedItems) },
+                     onError = mediaViewModel::onErrorAsyncImage,
+                 )
+             }
+         ) {
+             Column(
+                 verticalArrangement = Arrangement.spacedBy(8.dp),
+                 modifier = Modifier.fillMaxSize(),
+             ) {
+                 SearchPlaceholderDisplay(isVisible = !searchResultsVisible)
 
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            SearchBar(
-                                modifier = Modifier.weight(1f),
-                                searchFieldState = searchViewModel.searchFieldState,
-                                enabled = hasStoragePermission && !state.loading ,
-                                placeholders = searchBarPlaceholders,
-                                onSearch = { searchViewModel.onAction(SearchAction.Search) },
-                                onSearchImage = { searchViewModel.onAction(SearchAction.SetQueryImageAndSearch(it)) },
-                                onClearResults = { searchViewModel.onAction(SearchAction.Reset) },
-                                onFocusedChange = {showRecentSearches = it},
-                            )
-                        }
-                    }
-                }
-                RecentSearchesList(
-                    isVisible = state.recentSearches.isNotEmpty() && searchViewModel.searchFieldState.text.isBlank() && showRecentSearches,
-                    recentSearches = state.recentSearches.toList(),
-                    onSelect = {
-                        searchViewModel.searchFieldState.edit { replace(0, searchViewModel.searchFieldState.text.length, it) }
-                        searchViewModel.onAction(SearchAction.Search)
-                    },
-                    onRemoveRecentSearch = {searchViewModel.onAction(SearchAction.RemoveRecentSearch(it))},
-                    onClearAll = {searchViewModel.onAction(SearchAction.ClearRecentSearches)},
-                    label = stringResource(R.string.search_recent_searches_label)
-                )
-                AutoCompleter(
-                    isVisible = tagAutoCompleteTagResults.isNotEmpty() && !isAddingTag,
-                    autoCompleteResults = tagAutoCompleteTagResults,
-                    query = searchViewModel.searchFieldState.text.toString(),
-                    onSelect = searchViewModel::onSelectAutoCompleteResult,
-                    label = stringResource(R.string.search_tags_label)
-                )
-            }
+                 MultiModalSearcher(
+                     searchEnabled = searchEnabled,
+                     searchBarFieldState = searchViewModel.searchFieldState,
+                     queryImage = state.queryImage,
+                     mediaType = state.mediaType,
+                     loading = state.loading,
+                     onPasteImage = { searchViewModel.onAction(SearchAction.SetQueryImageAndSearch(it)) },
+                     onClearResults = { searchViewModel.onAction(SearchAction.Reset) },
+                     onFocusedChange = { showRecentSearches = it },
+                     searchBarPlaceholders = searchBarPlaceholders,
+                     onSearch = { searchViewModel.onAction(SearchAction.Search) },
+                     onUploadImage = { imagePickerLauncher.launch("image/*") },
+                     onRemoveUploadedImage = { searchViewModel.onAction(SearchAction.RemoveUploadedImage) }
+                 )
+                 FilterControls(
+                     modifier = Modifier.padding( bottom = 16.dp),
+                     duplicateFilter = state.filter.isDuplicate,
+                     mediaTypeFilter = state.filter.mediaType,
+                     dateFilter = state.filter.startDate,
+                     mediaTypeOptions = mediaTypeOptions,
+                     duplicateOptions = duplicateOptions,
+                     dateOptions = dateOptions,
+                     onDuplicateChange = {
+                         searchViewModel.onAction(SearchAction.SetDuplicateFilter(it))
+                     },
+                     onDateChange = {
+                         searchViewModel.onAction(SearchAction.SetStartDateFilter(it))
+                     },
+                     onMediaTypeChange = { type ->
+                         type?.let {searchViewModel.onAction(SearchAction.SetMediaTypeFilter(it))}
+                     }
 
-                LoadingIndicator(isVisible = state.loading, size = 48.dp, strokeWidth = 4.dp, modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 16.dp))
+                 )
 
-            state.error?.let {
-                Text(text = it, color = Color.Red, modifier = Modifier.padding(vertical=8.dp))
-            }
-
-            SearchPlaceholderDisplay(isVisible = !searchResultsVisible)
-
-            MediaItemsList(
-                headerTitle = "${state.totalResults} Results",
-                isVisible = searchResultsVisible,
-                numGridColumns = appSettings.resultsPerRow,
-                items = searchResults,
-                isSelecting = state.selection.isSelecting,
-                selectAll = state.selection.selectAll,
-                excludedItems = state.selection.excludedItems,
-                selectedItems = state.selection.selectedItems,
-                onItemClick = {
-                    if(state.selection.isSelecting){
-                        searchViewModel.onAction(SearchAction.ToggleSelectedResult(it))
-                    }else{
-                        searchViewModel.onAction(SearchAction.ViewResult(it))
-                    }
-                              },
-                onLongItemClick = {
-                    searchViewModel.onAction(SearchAction.ToggleSelectionMode)
-                    searchViewModel.onAction(SearchAction.ToggleSelectedResult(it))
-                    offset = 0
-                },
-                onOffsetChange = { offset = it },
-                maxCollapsePx = maxCollapsePx,
-                onError = mediaViewModel::onErrorAsyncImage
-            )
-        }
+                 RecentSearchesList(
+                     modifier = Modifier.padding(horizontal = 8.dp),
+                     isVisible = state.recentSearches.isNotEmpty() && searchViewModel.searchFieldState.text.isBlank() && state.queryImage == null,
+                     recentSearches = state.recentSearches.toList(),
+                     onSelect = {
+                         searchViewModel.searchFieldState.edit { replace(0, searchViewModel.searchFieldState.text.length, it) }
+                         searchViewModel.onAction(SearchAction.Search)
+                     },
+                     onRemoveRecentSearch = { searchViewModel.onAction(SearchAction.RemoveRecentSearch(it)) },
+                     onClearAll = { searchViewModel.onAction(SearchAction.ClearRecentSearches) },
+                     label = stringResource(R.string.search_recent_searches_label)
+                 )
+                 AutoCompleter(
+                     isVisible = tagAutoCompleteTagResults.isNotEmpty() && !isAddingTag,
+                     autoCompleteResults = tagAutoCompleteTagResults,
+                     query = searchViewModel.searchFieldState.text.toString(),
+                     onSelect = searchViewModel::onSelectAutoCompleteResult,
+                     label = stringResource(R.string.search_tags_label)
+                 )
+                 state.error?.let {
+                     Text(
+                         text = it,
+                         color = Color.Red,
+                         modifier = Modifier.padding(vertical = 8.dp)
+                     )
+                 }
+             }
+         }
+     }
 
         if(state.resultToView != null && mediaItems != null){
            val result = state.resultToView!!
@@ -519,43 +527,6 @@ fun SearchScreen(
             }
         }
     }
-    DatePickerModal(
-        show = showStartDatePicker,
-        onDismiss = { showStartDatePicker = false },
-        onDateSelected = { y, m, d ->
-            val startDate = toEpochSeconds(y, m, d)
-            searchViewModel.onAction(SearchAction.SetStartDateFilter(startDate))
-            showStartDatePicker = false
-        },
-        initialDateMillis = state.filter.startDate?.times(1000)
-
-    )
-
-    DatePickerModal(
-        show = showEndDatePicker,
-        onDismiss = { showEndDatePicker = false },
-        onDateSelected = { y, m, d ->
-            val endDate = toEpochSeconds(y, m, d)
-            searchViewModel.onAction(SearchAction.SetEndDateFilter(endDate))
-            showEndDatePicker = false
-        },
-        initialDateMillis = state.filter.endDate?.times(1000)
-    )
-
-    BottomSheet(
-        show = showDateRangePicker,
-        onDismiss = { showDateRangePicker = false }
-    ) {
-        DateRangePicker(
-            startDate = state.filter.startDate,
-            endDate = state.filter.endDate,
-            label = stringResource(R.string.search_date_range_label),
-            onSelectStartDate = {showStartDatePicker = true},
-            onSelectEndDate = {showEndDatePicker = true},
-            onRemoveStartDate = {searchViewModel.onAction(SearchAction.ClearStartDateFilter)},
-            onRemoveEndDate = {searchViewModel.onAction(SearchAction.ClearEndDateFilter)},
-        )
-    }
 
     TagAdder(
         isVisible = isAddingTag,
@@ -568,34 +539,4 @@ fun SearchScreen(
         },
         onCheckAutoCompletion = searchViewModel::handleAutoCompletionCheck
     )
-
-    OptionPicker(
-        isVisible = showMediaTypeOptions,
-        title = stringResource(R.string.media_type_title),
-        options = MediaType.entries.map{it.format() to it},
-        selectedOption = state.filter.mediaType,
-        onSelect = {
-            searchViewModel.onAction(SearchAction.SetMediaTypeFilter(it))
-            showMediaTypeOptions = false
-        },
-        onClose = { showMediaTypeOptions = false }
-    )
-
-    OptionPicker(
-        isVisible = showDuplicateOptions,
-        title = stringResource(R.string.duplicate_label),
-        options = listOf(true, false, null).map{ when(it){
-            true -> stringResource(R.string.only_button)
-            false -> stringResource(R.string.exclude_button)
-            else -> stringResource(R.string.include_button)
-        } to it},
-        selectedOption = state.filter.isDuplicate,
-        onSelect = {
-            searchViewModel.onAction(SearchAction.SetDuplicateFilter(it))
-            showDuplicateOptions = false
-        },
-        onClose = { showDuplicateOptions = false }
-    )
 }
-
-

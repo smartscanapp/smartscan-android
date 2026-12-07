@@ -33,7 +33,7 @@ fun DropDownMenuWrapper(
         expanded = expanded,
         onDismissRequest = { onClose() },
         offset = offset,
-        shape= RoundedCornerShape(16.dp),
+        shape= MaterialTheme.shapes.medium,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)),
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
     ) {
@@ -45,7 +45,8 @@ fun DropDownMenuWrapper(
                     text = {
                         Text(
                             text = action.label,
-                            style = MaterialTheme.typography.bodyLarge
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = if(action.isSelected == true) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
                         ) },
                     onClick = {
                         onClose()

@@ -10,6 +10,7 @@ sealed interface MenuActionConfig {
         val label: String,
         val onClick: () -> Unit,
         val icon: ImageVector? = null,
+        val isSelected: Boolean? = null,
         override val enabled: Boolean = true,
         override val hideIfDisabled: Boolean = false
     ) : MenuActionConfig

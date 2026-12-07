@@ -8,7 +8,7 @@ import com.fpf.smartscan.core.search.SortBy
 import com.fpf.smartscan.ui.shared.state.SelectionState
 
 data class SearchState(
-    val resultIds: Set<Long> = emptySet(),
+    val resultIds: Set<Long>? = null,
     val queryImage: Uri? = null,
     val loading: Boolean = false,
     val error: String? = null,
@@ -25,7 +25,8 @@ data class SearchState(
     val totalResults: Int
         get()=when(filter.isDuplicate){
             true -> duplicateCount
-            false -> (resultIds.size - duplicateCount).coerceAtLeast(0)
-            else -> resultIds.size
+            false -> ((resultIds?.size?: 0) - duplicateCount).coerceAtLeast(0)
+            else -> resultIds?.size?: 0
         }
+    val hasResult: Boolean = resultIds != null
 }

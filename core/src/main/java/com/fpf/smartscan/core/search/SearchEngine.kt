@@ -7,13 +7,18 @@ import com.fpf.smartscan.core.data.clusters.ClusterCrossRefRepository
 import com.fpf.smartscan.core.errors.AppException
 import com.fpf.smartscan.core.media.MediaType
 import com.fpf.smartscan.core.models.ModelRepository
+import com.fpf.smartscansdk.core.embeddings.Embedding
 import com.fpf.smartscansdk.core.embeddings.FileEmbeddingStore
 import com.fpf.smartscansdk.core.embeddings.ImageEmbeddingProvider
 import com.fpf.smartscansdk.core.embeddings.QueryResult
 import com.fpf.smartscansdk.core.embeddings.TextEmbeddingProvider
+import com.fpf.smartscansdk.core.embeddings.dot
+import com.fpf.smartscansdk.core.embeddings.normalizeL2
 import com.fpf.smartscansdk.core.embeddings.toQInt8Embed
 import com.fpf.smartscansdk.core.media.getBitmapFromUri
 import com.fpf.smartscansdk.ml.embeddings.clip.ClipImageEmbedder
+import kotlin.math.ln
+import kotlin.math.sqrt
 
 class SearchEngine(
     private val dualEncoderVlm: Pair<TextEmbeddingProvider, ImageEmbeddingProvider>,
@@ -24,7 +29,10 @@ class SearchEngine(
     private val videoConceptEmbedStore: FileEmbeddingStore,
     private val clusterEmbedStore: FileEmbeddingStore,
     private val clusterCrossRefRepository: ClusterCrossRefRepository,
-    private val vlmTextSimThreshold: Float = 0.2f,
+
+    // Lower than the usual CLIP similarity threshold because null-prompt subtraction shifts the cosine similarity distribution.
+    private val vlmTextSimThreshold: Float = -0.02f,
+
     private val vlmImageSimThreshold: Float = 0.5f,
     private val conceptSimThreshold: Float = ConceptManager.DEFAULT_SIMILARITY_THRESHOLD,
     ) {
@@ -75,23 +83,58 @@ class SearchEngine(
         if(!dualEngineVlmTextEmbedder.isInitialized())dualEngineVlmTextEmbedder.initialize()
         if(!miniLmTextEmbedder.isInitialized())miniLmTextEmbedder.initialize()
 
+        // Remove the CLIP embedding's baseline (empty-prompt) component to suppress
+        // background embedding bias and emphasize the query-specific semantic signal.
+        val nullEmbed = dualEngineVlmTextEmbedder.embed("")
+        val rawQuery = dualEngineVlmTextEmbedder.embed(query)
+        val correctedQuery = normalizeL2(FloatArray(rawQuery.size){ i ->
+            rawQuery[i] - nullEmbed[i]
+        })
+        val queryEmbed = correctedQuery.toQInt8Embed()
+
+        val (queryClusterSims, interClusterSims) = getNearestClusters(queryEmbed, vlmTextSimThreshold, vlmImageSimThreshold)
+        val clusterToItemsMap = getItemToClusterSimMap(searchQuery.filter.mediaType)
+
+        val filterIds= buildSet {
+            interClusterSims.forEach { (clusterId, _) -> clusterToItemsMap[clusterId]?.let{addAll(it)} }
+            addAll(searchQuery.filter.ids)
+        }
+
         val store = getStore(searchQuery.filter.mediaType)
-        val embedding = dualEngineVlmTextEmbedder.embed(query)
-        val queryEmbed = embedding.toQInt8Embed()
-        val threshold = vlmTextSimThreshold
-        val queryResult = store.query(queryEmbed, Int.MAX_VALUE, threshold, searchQuery.filter.ids.toSet(),  startDate = searchQuery.filter.startDate, endDate = searchQuery.filter.endDate, includeSims = true)
-        val clusterResult = clusterEmbedStore.query(queryEmbed, Int.MAX_VALUE, threshold, includeSims = true)
+        val queryResult = store.query(queryEmbed, Int.MAX_VALUE, vlmTextSimThreshold, filterIds,  startDate = searchQuery.filter.startDate, endDate = searchQuery.filter.endDate, includeSims = true)
         val vlmSims = queryResult.toSimsMap()
-        val vlmClusterSims = clusterResult.toSimsMap()
-        val vlmItemClusterSims = mapItemsToClusterScores(vlmSims, vlmClusterSims, getItemToClusterSimMap(searchQuery.filter.mediaType))
+        val vlmItemClusterSims = mapItemsToClusterScores(vlmSims, queryClusterSims, clusterToItemsMap)
+        val alpha = calculateVlmFusionWeight(vlmSims, vlmItemClusterSims)
+        val combinedVlmSims = vlmSims.entries.associate { (key, value) ->
+            val itemClusterSim = vlmItemClusterSims[key]
+            key to (if (itemClusterSim != null) alpha * value + (1-alpha) * itemClusterSim else value)
+        }.entries.sortedByDescending { it.value }.associate { it.key to it.value }
+
+//        Log.d(TAG, "vlmSims: alpha=$alpha, mean=${vlmSims.values.average()}, min=${vlmSims.values.minOrNull()}, max=${vlmSims.values.maxOrNull()}")
 
         val miniLmQueryEmbed = miniLmTextEmbedder.embed(query).toQInt8Embed()
         val conceptStore = getConceptStore(searchQuery.filter.mediaType)
         val conceptQueryResult = conceptStore.query(miniLmQueryEmbed, Int.MAX_VALUE, conceptSimThreshold, searchQuery.filter.ids.toSet(),  startDate = searchQuery.filter.startDate, endDate = searchQuery.filter.endDate, includeSims = true)
         val miniLmSims = conceptQueryResult.toSimsMap()
-        val signals = getSearchSignals(vlmSims, vlmItemClusterSims, miniLmSims)
-        val reranked = Reranker.rerank(signals)
-        return reranked
+
+        val topVlmEmbeds = store.get(combinedVlmSims.keys.take(10)).map { it.embedding }
+        val vlmCohesion =  computeTopKCohesion(topVlmEmbeds)
+
+        val topConceptEmbeds = conceptStore.get(miniLmSims.keys.take(10)).map { it.embedding }
+        val stCohesion =  if(topConceptEmbeds.isNotEmpty()) computeTopKCohesion(topConceptEmbeds) else 0f
+
+        val type = routeQuery(
+            vlmScores = combinedVlmSims,
+            stScores = miniLmSims,
+            vlmCohesion = vlmCohesion,
+            stCohesion=stCohesion
+        )
+        val scores = when (type) {
+            SignalType.VLM -> combinedVlmSims
+            SignalType.SENTENCE_TRANSFORMER -> miniLmSims
+        }
+        val cutOffScore = calculateRelevanceCutoff(scores.values.map{it.toDouble()})
+        return scores.filter{it.value >= cutOffScore}.keys.toList()
     }
 
     private suspend fun imageSearch(context: Context, searchQuery: SearchQuery.ImageQuery): List<Long> {
@@ -102,24 +145,96 @@ class SearchEngine(
         val embedding = dualEngineVlmImageEmbedder.embed(bitmap)
         val queryEmbed= embedding.toQInt8Embed()
         val store = getStore(searchQuery.filter.mediaType)
-        val threshold = vlmImageSimThreshold
-        val queryResult = store.query(queryEmbed, Int.MAX_VALUE, threshold, startDate = searchQuery.filter.startDate, endDate = searchQuery.filter.endDate, includeSims = true)
-        val clusterResult = clusterEmbedStore.query(queryEmbed, Int.MAX_VALUE, threshold, includeSims = true)
-        val mainSims = queryResult.toSimsMap()
-        val clusterSims = clusterResult.toSimsMap()
-        val itemClusterSims = mapItemsToClusterScores(mainSims, clusterSims, getItemToClusterSimMap(searchQuery.filter.mediaType))
-        val signals = getSearchSignals(mainSims, itemClusterSims)
-        val reranked = Reranker.rerank(signals)
-        return reranked
+        val (queryClusterSims, interClusterSims) = getNearestClusters(queryEmbed, vlmImageSimThreshold, 0.7f)
+        val clusterToItemsMap = getItemToClusterSimMap(searchQuery.filter.mediaType)
+
+        val filterIds= buildSet {
+            interClusterSims.forEach { (clusterId, _) -> clusterToItemsMap[clusterId]?.let{addAll(it)} }
+            addAll(searchQuery.filter.ids)
+        }
+
+        val queryResult = store.query(queryEmbed, Int.MAX_VALUE, vlmImageSimThreshold, ids= filterIds, startDate = searchQuery.filter.startDate, endDate = searchQuery.filter.endDate, includeSims = true)
+        val vlmSims = queryResult.toSimsMap()
+        val vlmItemClusterSims = mapItemsToClusterScores(vlmSims, queryClusterSims, clusterToItemsMap)
+        val alpha = calculateVlmFusionWeight(vlmSims, vlmItemClusterSims)
+        val combinedVlmSims = vlmSims.entries.associate { (key, value) ->
+            val itemClusterSim = vlmItemClusterSims[key]
+            key to (if (itemClusterSim != null) alpha * value + (1-alpha) * itemClusterSim else value)
+        }.entries.sortedByDescending { it.value }.associate { it.key to it.value }
+        val cutOffScore = calculateRelevanceCutoff(combinedVlmSims.values.map{it.toDouble()})
+        return combinedVlmSims.filter{it.value >= cutOffScore}.keys.toList()
     }
 
-    private fun getSearchSignals(mainSims: Map<Long, Float>, itemClusterSims: Map<Long, Float>, conceptSims: Map<Long, Float>? = null): List<Signal>{
-        val signals = mutableListOf<Signal>()
-        val mainSignal = Signal(scores = mainSims, type = SignalType.VLM)
-        val clusterSignal = Signal(scores = itemClusterSims, type = SignalType.VLM_CLUSTER)
-        signals.addAll(listOf(mainSignal, clusterSignal))
-        conceptSims?.let{ signals.add(Signal(scores = conceptSims, type = SignalType.SENTENCE_TRANSFORMER))}
-        return signals
+    private suspend fun getNearestClusters(queryEmbed: Embedding, queryThreshold: Float, interClusterThreshold: Float): Pair< Map<Long, Float>,  Map<Long, Float>>{
+        val result = clusterEmbedStore.query(queryEmbed, Int.MAX_VALUE, queryThreshold, includeSims = true)
+        val sims = result.toSimsMap()
+
+        val bestClusterId = sims.maxByOrNull { it.value }?.key
+        val nearestClustersResult = bestClusterId?.let{
+            clusterEmbedStore.get(it)
+        }?.let { embed ->
+            clusterEmbedStore.query(embed.embedding, Int.MAX_VALUE, interClusterThreshold, includeSims = true, ids = result.ids.toSet())
+        }
+        return Pair(sims, nearestClustersResult?.toSimsMap()?: mapOf())
+    }
+
+    private fun routeQuery(vlmScores: Map<Long, Float>, stScores: Map<Long, Float>, vlmCohesion: Float, stCohesion: Float, cohesionThreshold: Float = 1.5f): SignalType {
+        val vlmStrength = calculateSignalStrength(vlmScores)
+        val stStrength = calculateSignalStrength(stScores)
+        val cohesionRatio = when{
+            vlmCohesion == 0f && stCohesion == 0f -> 1f
+            else -> stCohesion / vlmCohesion
+        }
+
+        val type =  when{
+            (cohesionRatio >= cohesionThreshold) ||  (stStrength > vlmStrength) -> SignalType.SENTENCE_TRANSFORMER
+            else -> SignalType.VLM
+        }
+//        Log.d(TAG, "type=$type, vlmStrength=$vlmStrength, stStrength=$stStrength, cohesionRatio=$cohesionRatio")
+        return type
+    }
+
+    private fun calculateVlmFusionWeight(vlmQuerySims: Map<Long, Float>, vlmItemClusterSims: Map<Long, Float>, alpha: Float = 0.7f): Float{
+        val vlmClusterSignalStrength = calculateSignalStrength(vlmItemClusterSims)
+        val vlmItemSignalStrength = calculateSignalStrength(vlmQuerySims)
+        return  when {
+            vlmClusterSignalStrength <= 0.0 -> 1.0f
+            vlmItemSignalStrength > vlmClusterSignalStrength -> alpha
+            else -> 1 - alpha
+        }
+    }
+
+    private fun calculateSignalStrength(signalScores: Map<Long, Float>, topK: Int = 10): Double {
+        if (signalScores.isEmpty()) return 0.0
+
+        val values = signalScores.values.map { it.toDouble() }
+        val topMean = values.sortedDescending().take(minOf(topK, (values.size + 1) / 2)).average()
+        val mean = values.average()
+        val variance = values.sumOf { (it - mean) * (it - mean) } / values.size
+        val std = sqrt(variance)
+
+        if (std < 1e-9) return 0.0
+
+        return (topMean - mean) / std
+    }
+
+    private fun computeTopKCohesion(embeddings: List<Embedding>): Float {
+        val size = embeddings.size
+        if (size < 2) return 0f
+
+        val sims = embeddings.drop(1) dot embeddings[0]
+        if (sims.isEmpty()) return 0f
+
+        val meanSim = sims.average().toFloat()
+        val stdSim = sqrt(sims.map { (it - meanSim) * (it - meanSim) }.average()).toFloat()
+        val maxSim = sims.maxOrNull() ?: return 0f
+        val cohesion = (meanSim - stdSim) / maxSim
+
+        // Logarithmic size weighting: rewards larger result sets with diminishing returns.
+        val sizeWeight = ln(embeddings.size.toFloat() + 1f) / ln((size + 1).toFloat())
+
+//        Log.d(TAG, "top k sims=$sims, size=${embeddings.size}, weight=$sizeWeight")
+        return cohesion * sizeWeight
     }
 
     private fun getStore(mediaType: MediaType) = if(mediaType == MediaType.VIDEO) videoEmbedStore else imageEmbedStore
@@ -137,3 +252,8 @@ private fun mapItemsToClusterScores(itemSimMap: Map<Long, Float>, clusterSims: M
 }
 
 fun QueryResult.toSimsMap(): Map<Long, Float> = this.sims?.let(this.ids::zip)?.toMap() ?: emptyMap()
+
+enum class SignalType {
+    VLM,
+    SENTENCE_TRANSFORMER
+}

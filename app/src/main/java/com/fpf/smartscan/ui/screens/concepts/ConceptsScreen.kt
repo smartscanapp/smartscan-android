@@ -53,7 +53,7 @@ import kotlinx.coroutines.FlowPreview
 import com.fpf.smartscan.R
 import androidx.compose.ui.res.stringResource
 import com.fpf.smartscan.core.concepts.Concept
-import com.fpf.smartscan.core.media.CollectionType
+import com.fpf.smartscan.core.collections.CollectionType
 import com.fpf.smartscan.navigation.TopBarState
 import com.fpf.smartscan.ui.components.common.SelectionHeaderRow
 import com.fpf.smartscan.ui.components.common.ActionBar
@@ -63,7 +63,8 @@ import com.fpf.smartscan.ui.components.buttons.CustomFloatingActionButton
 import com.fpf.smartscan.ui.components.collections.MultiCollectionPicker
 import com.fpf.smartscan.ui.components.common.DropDownMenuWrapper
 import com.fpf.smartscan.ui.components.common.LoadingIndicator
-import com.fpf.smartscan.ui.components.concepts.ConceptsList
+import com.fpf.smartscan.ui.components.common.StaggeredGrid
+import com.fpf.smartscan.ui.components.concepts.ConceptCard
 import com.fpf.smartscan.utils.isConnectedToWifi
 import kotlinx.coroutines.flow.StateFlow
 import org.koin.compose.viewmodel.koinViewModel
@@ -229,29 +230,32 @@ fun ConceptsScreen(
                     onSelectAllChange = { viewModel.onAction(ConceptAction.SetSelectAll(it)) }
                 )
             }
-
-            ConceptsList(
-                isVisible = isConceptsVisible,
-                numGridColumns = 2,
+            StaggeredGrid(
                 items = concepts,
-                isSelecting = state.selection.isSelecting,
-                selectAll = state.selection.selectAll,
-                selectedItems = state.selection.selectedItems,
-                excludedItems = state.selection.excludedItems,
-                onItemClick = {
-                    if (state.selection.isSelecting) {
-                        viewModel.onAction(ConceptAction.ToggleSelectedConcept(it))
-                    } else {
-                        viewModel.onAction(ConceptAction.SetConceptToView(it))
-                    }
-                },
-                onItemLongClick = {
-                    viewModel.onAction(ConceptAction.ToggleSelectedConcept(it))
-                    viewModel.onAction(ConceptAction.ToggleSelectionMode)
-                    offset = 0
-                },
+                numGridColumns = 2,
+                key = {it.id},
+                isVisible = isConceptsVisible,
                 onOffsetChange = { offset = it },
                 maxCollapsePx = maxCollapsablePx,
+                itemContent = { item ->
+                    ConceptCard(
+                        item=item,
+                        onItemClick = {
+                            if (state.selection.isSelecting) {
+                                viewModel.onAction(ConceptAction.ToggleSelectedConcept(it))
+                            } else {
+                                viewModel.onAction(ConceptAction.SetConceptToView(it))
+                            }
+                        },
+                        onItemLongClick = {
+                            viewModel.onAction(ConceptAction.ToggleSelectedConcept(it))
+                            viewModel.onAction(ConceptAction.ToggleSelectionMode)
+                            offset = 0
+                        },
+                        isSelecting = state.selection.isSelecting,
+                        isChecked = { item in state.selection.selectedItems || ( state.selection.selectAll && item !in  state.selection.excludedItems)},
+                    )
+                }
             )
             EmptyConceptsScreen(
                 isVisible = !isConceptsVisible,
@@ -309,13 +313,13 @@ fun ConceptsScreen(
         MultiCollectionPicker(
             collections = collections,
             onClose = { viewModel.onAction(ConceptAction.SetCollectionType(null)) },
-            selectedItems = state.collectionsSelection.selectedItems,
             onItemClick = {
                 viewModel.onAction(ConceptAction.ToggleSelectedCollection(it))
             },
             onSaveSelectedCollections = {
                 viewModel.onAction(ConceptAction.SetAllowedCollections)
             },
+            isChecked = {item -> item in state.collectionsSelection.selectedItems}
         )
     }
 

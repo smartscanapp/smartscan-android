@@ -56,15 +56,14 @@ import com.fpf.smartscan.ui.components.common.DropDownMenuWrapper
 import com.fpf.smartscan.ui.components.common.SlideRevealBox
 import com.fpf.smartscan.ui.components.common.ActionBar
 import com.fpf.smartscan.ui.action.ActionConfig
-import com.fpf.smartscan.ui.components.media.MediaItemsList
+import com.fpf.smartscan.ui.components.common.Grid
+import com.fpf.smartscan.ui.components.media.MediaItemCard
 import com.fpf.smartscan.ui.components.media.MediaViewer
 import com.fpf.smartscan.ui.components.placeholders.EmptyItemsScreen
 import com.fpf.smartscan.ui.shared.MediaViewModel
-import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.StateFlow
 import org.koin.compose.viewmodel.koinViewModel
 
-@OptIn(FlowPreview::class)
 @Composable
 fun BinScreen(
     appSettings: StateFlow<AppSettings>,
@@ -215,34 +214,39 @@ fun BinScreen(
                     onSelectAllChange = { viewModel.onAction(BinAction.SetSelectAll(it)) }
                 )
             }
-            MediaItemsList(
-                isVisible = items.itemCount > 0,
-                numGridColumns = appSettings.resultsPerRow,
+
+            Grid(
                 items = items,
-                isSelecting = state.selection.isSelecting,
-                selectAll = state.selection.selectAll,
-                excludedItems = state.selection.excludedItems,
-                selectedItems = state.selection.selectedItems,
-                onItemClick = { item ->
-                    if(state.selection.isSelecting){
-                        viewModel.onAction(BinAction.ToggleSelectedMedia(item))
-                    }else{
-                        viewModel.onAction(BinAction.SetMediaToView(item))
-                    }
-                },
-                onLongItemClick = {
-                    viewModel.onAction(BinAction.ToggleSelectionMode)
-                    viewModel.onAction(BinAction.ToggleSelectedMedia(it))
-                    offset = 0
-                },
+                numGridColumns = appSettings.resultsPerRow,
+                key =  { it.id },
+                isVisible = items.itemCount > 0,
                 onOffsetChange = { offset = it },
                 maxCollapsePx = maxCollapsablePx,
-                onError = mediaViewModel::onErrorAsyncImage
-            )
-
-            EmptyItemsScreen(
-                isVisible = items.itemCount == 0,
-                description = stringResource(R.string.bin_description)
+                itemContent = { item ->
+                    MediaItemCard(
+                        item=item,
+                        onItemClick = { item ->
+                            if(state.selection.isSelecting){
+                                viewModel.onAction(BinAction.ToggleSelectedMedia(item))
+                            }else{
+                                viewModel.onAction(BinAction.SetMediaToView(item))
+                            }
+                        },
+                        onLongItemClick = {
+                            viewModel.onAction(BinAction.ToggleSelectionMode)
+                            viewModel.onAction(BinAction.ToggleSelectedMedia(it))
+                            offset = 0
+                        },
+                        isSelecting = state.selection.isSelecting,
+                        isChecked = { item in state.selection.selectedItems || (state.selection.selectAll && item !in state.selection.excludedItems)},
+                        onError = mediaViewModel::onErrorAsyncImage
+                    )
+                },
+                placeholder = {
+                    EmptyItemsScreen(
+                    isVisible = items.itemCount == 0,
+                    description = stringResource(R.string.bin_description)
+                )}
             )
         }
 

@@ -1,5 +1,6 @@
 package com.fpf.smartscan
 
+import android.widget.Toast
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.*
@@ -22,7 +23,7 @@ import androidx.navigation.compose.rememberNavController
 import com.fpf.smartscan.core.concepts.Concept
 import com.fpf.smartscan.core.models.ModelDownloadStatus
 import com.fpf.smartscan.core.index.IndexingStatus
-import com.fpf.smartscan.core.media.MediaCollection
+import com.fpf.smartscan.core.collections.MediaCollection
 import com.fpf.smartscan.core.media.MediaType
 import com.fpf.smartscan.navigation.Routes
 import com.fpf.smartscan.navigation.BottomNavigationBar
@@ -48,6 +49,8 @@ import com.fpf.smartscan.ui.screens.settings.SettingsDetailScreen
 import com.fpf.smartscan.ui.screens.settings.SettingsScreen
 import com.fpf.smartscan.ui.screens.settings.SettingsViewModel
 import com.fpf.smartscan.ui.shared.MediaViewModel
+import com.fpf.smartscan.utils.isNetworkAvailable
+import com.fpf.smartscan.utils.rememberNetworkAvailable
 import com.fpf.smartscansdk.ml.models.ModelName
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -89,10 +92,12 @@ fun Main(
     var requiredMediaTypeToIndex by remember { mutableStateOf<MediaType?>(null) }
 
     // Model downloading
+    val networkAvailable = rememberNetworkAvailable(context)
     val modelDownloadStatus by mainViewModel.modelDownloadStatus.collectAsState()
     val modelDownloadProgress by mainViewModel.modelDownloadProgress.collectAsState()
     val installedModels by mainViewModel.installedModels.collectAsState()
     val modelDownloadRequired =  ModelName.ALL_MINILM_L6_V2 !in installedModels
+    val downloadFailedMessage = stringResource(R.string.model_download_failed)
 
     var hasStoragePermission by remember { mutableStateOf(false) }
 
@@ -133,6 +138,10 @@ fun Main(
     }
 
     LaunchedEffect(modelDownloadStatus) {
+        if(modelDownloadStatus ==  ModelDownloadStatus.FAILED){
+            Toast.makeText(context, downloadFailedMessage, Toast.LENGTH_SHORT).show()
+        }
+
         if (modelDownloadStatus in listOf(ModelDownloadStatus.COMPLETE, ModelDownloadStatus.FAILED)) {
             mainViewModel.resetModelProgress()
         }
@@ -146,6 +155,7 @@ fun Main(
                 onClose = { mainViewModel.closeUpdatePopUp() },
             )
             else -> DownloadModelScreen(
+                networkAvailable=networkAvailable,
                 message = stringResource(R.string.download_model_message),
                 onDownload = { mainViewModel.downloadModel() }
             )

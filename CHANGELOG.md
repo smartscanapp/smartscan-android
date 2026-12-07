@@ -1,3 +1,21 @@
+## v2.0.2 - 07/12/2026
+
+### Added
+* Long press to copy media description
+
+### Changed
+* Improved search screen design
+* Improved search query routing
+* Handle trashed media in existing sync process on app startup
+* Make ClusterManager and TagManager implement CollectionManager interface
+* Check network availability when downloading model and notify users if the download fails.
+
+### Fixed
+* Fixed bug causing SQLite connection pool exhaustion, blocking db requests
+* Fix bug causing excessive search loading times
+
+___
+
 ## v2.0.1 - 27/08/2026
 
 ### Changed

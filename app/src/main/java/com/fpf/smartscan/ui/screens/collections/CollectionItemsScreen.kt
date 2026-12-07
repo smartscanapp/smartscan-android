@@ -2,7 +2,6 @@ package com.fpf.smartscan.ui.screens.collections
 
 import android.app.Activity
 import android.provider.MediaStore
-import android.util.Log
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -37,7 +36,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -55,8 +53,8 @@ import androidx.compose.ui.zIndex
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.fpf.smartscan.R
 import com.fpf.smartscan.events.CollectionItemEventType
-import com.fpf.smartscan.core.media.CollectionType
-import com.fpf.smartscan.core.media.MediaCollection
+import com.fpf.smartscan.core.collections.CollectionType
+import com.fpf.smartscan.core.collections.MediaCollection
 import com.fpf.smartscan.core.media.MediaItem
 import com.fpf.smartscan.core.media.MediaType
 import com.fpf.smartscan.core.media.format
@@ -69,8 +67,9 @@ import com.fpf.smartscan.ui.components.common.SlideRevealBox
 import com.fpf.smartscan.ui.components.tags.TagAdder
 import com.fpf.smartscan.ui.components.common.ActionBar
 import com.fpf.smartscan.ui.action.ActionConfig
-import com.fpf.smartscan.ui.components.media.MediaItemsList
 import com.fpf.smartscan.ui.components.collections.CollectionPicker
+import com.fpf.smartscan.ui.components.common.Grid
+import com.fpf.smartscan.ui.components.media.MediaItemCard
 import com.fpf.smartscan.ui.components.media.MediaViewer
 import com.fpf.smartscan.ui.components.modals.TextInputModal
 import com.fpf.smartscan.ui.components.pickers.OptionPicker
@@ -299,61 +298,60 @@ fun CollectionItemsScreen(
         modifier = Modifier.fillMaxSize()
     ) {
        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.Top
+        ) {
+            SlideRevealBox(
+                isVisible = state.selection.isSelecting,
+                reverse = true,
+                offsetPx = offset,
                 modifier = Modifier
-                    .fillMaxSize()
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.Top
+                    .zIndex(1f)
+                    .heightIn(max = maxCollapsablePx.dp)
+                    .padding(bottom = 8.dp)
             ) {
-                SlideRevealBox(
-                    isVisible = state.selection.isSelecting,
-                    reverse = true,
-                    offsetPx = offset,
-                    modifier = Modifier
-                        .zIndex(1f)
-                        .heightIn(max = maxCollapsablePx.dp)
-                        .padding(bottom = 8.dp)
-                ) {
-                    SelectionHeaderRow(
-                        selectedCount = state.selection.selectedCount,
-                        checked = (state.selection.selectAll && state.selection.excludedItems.isEmpty()) || (state.selection.selectedItems.size == state.totalItems),
-                        onSelectAllChange = {
-                            viewModel.onAction(
-                                CollectionItemAction.SetSelectAll(
-                                    it
-                                )
-                            )
-                        }
-                    )
-                }
-                MediaItemsList(
-                    isVisible = items.itemCount > 0,
-                    numGridColumns = appSettings.resultsPerRow,
-                    items = items,
-                    isSelecting = state.selection.isSelecting,
-                    selectAll = state.selection.selectAll,
-                    excludedItems = state.selection.excludedItems,
-                    selectedItems = state.selection.selectedItems,
-                    onItemClick = {
-                        if(state.selection.isSelecting){
-                            viewModel.onAction(CollectionItemAction.ToggleSelectedMedia(it))
-                        }else {
-                            viewModel.onAction(CollectionItemAction.SetMediaToView(it))
-                        }
-                    },
-                    onLongItemClick = {
-                        viewModel.onAction(CollectionItemAction.ToggleSelectionMode)
-                        viewModel.onAction(CollectionItemAction.ToggleSelectedMedia(it))
-                        offset = 0
-                    },
-                    onOffsetChange = { offset = it },
-                    maxCollapsePx = maxCollapsablePx,
-                    onError = mediaViewModel::onErrorAsyncImage
-                )
-
-                EmptyItemsScreen(
-                    isVisible = items.itemCount == 0
+                SelectionHeaderRow(
+                    selectedCount = state.selection.selectedCount,
+                    checked = (state.selection.selectAll && state.selection.excludedItems.isEmpty()) || (state.selection.selectedItems.size == state.totalItems),
+                    onSelectAllChange = { viewModel.onAction(CollectionItemAction.SetSelectAll(it)) }
                 )
             }
+
+           Grid(
+              items = items,
+              numGridColumns = appSettings.resultsPerRow,
+              key = {it.id},
+              isVisible = items.itemCount > 0,
+              onOffsetChange = { offset = it },
+              maxCollapsePx = maxCollapsablePx,
+              itemContent = { item ->
+                  MediaItemCard(
+                     item=item,
+                     onItemClick = {
+                         if(state.selection.isSelecting){
+                             viewModel.onAction(CollectionItemAction.ToggleSelectedMedia(it))
+                         }else {
+                             viewModel.onAction(CollectionItemAction.SetMediaToView(it))
+                         }
+                     },
+                     onLongItemClick = {
+                         viewModel.onAction(CollectionItemAction.ToggleSelectionMode)
+                         viewModel.onAction(CollectionItemAction.ToggleSelectedMedia(it))
+                         offset = 0
+                     },
+                     isSelecting = state.selection.isSelecting,
+                     isChecked = { item in state.selection.selectedItems || (state.selection.selectAll && item !in state.selection.excludedItems)},
+                     onError = mediaViewModel::onErrorAsyncImage
+                  )
+              }
+          )
+
+            EmptyItemsScreen(
+                isVisible = items.itemCount == 0
+            )
+        }
 
         if(state.mediaToView != null && mediaItems != null){
             AnimatedVisibility(
@@ -517,9 +515,9 @@ fun CollectionItemsScreen(
         isVisible = showDuplicateOptions,
         title = stringResource(R.string.duplicate_label),
         options = listOf(true, false, null).map{ when(it){
-            true -> stringResource(R.string.only_button)
-            false -> stringResource(R.string.exclude_button)
-            else -> stringResource(R.string.include_button)
+            true -> stringResource(R.string.only_duplicates)
+            false -> stringResource(R.string.hide_duplicates)
+            else -> stringResource(R.string.show_duplicates)
         } to it},
         selectedOption = state.filter.isDuplicate,
         onSelect = {

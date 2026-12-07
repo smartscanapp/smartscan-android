@@ -13,6 +13,7 @@ import com.fpf.smartscan.core.data.mappers.toItem
 import com.fpf.smartscan.core.data.paging.BinPagingSource
 import com.fpf.smartscan.core.media.MediaItem
 import com.fpf.smartscan.core.media.MediaType
+import com.fpf.smartscan.core.utils.canOpenUri
 import com.fpf.smartscan.ui.utils.SelectionUtils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -75,9 +76,8 @@ class BinViewModel(
     }
 
     private suspend fun load(){
-        val trashedIdsMap = mediaMetadataRepository.getIds(isTrashed = true)
-        _state.update { it.copy(trashedIds = trashedIdsMap) }
-        Log.d(TAG, "Loading complete results: ${trashedIdsMap.size}")
+        val trashedIds = mediaMetadataRepository.getIds(isTrashed = true)
+        _state.update { it.copy(trashedIds = trashedIds) }
     }
 
     fun onAction(action: BinAction){
@@ -102,7 +102,7 @@ class BinViewModel(
         viewModelScope.launch{
             val items = withContext(Dispatchers.IO) {
                 getSelectedItems().toList()
-            }
+            }.filter{ canOpenUri(getApplication(), it.uri) }
             onDelete(items)
             resetSelection()
         }
@@ -112,7 +112,7 @@ class BinViewModel(
         viewModelScope.launch{
             val items = withContext(Dispatchers.IO) {
                 getSelectedItems().toList()
-            }
+            }.filter{ canOpenUri(getApplication(), it.uri) }
             onRestore(items)
             resetSelection()
         }

@@ -21,7 +21,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.fpf.smartscan.core.media.MediaCollection
+import com.fpf.smartscan.core.collections.MediaCollection
 import com.fpf.smartscan.core.media.MediaType
 import com.fpf.smartscan.ui.components.common.CircularCheckbox
 import com.fpf.smartscan.ui.components.media.ImageDisplay
@@ -33,7 +33,7 @@ fun CollectionCard(
     modifier: Modifier = Modifier,
     onItemClick: (MediaCollection) -> Unit,
     onLongItemClick: ((item: MediaCollection) -> Unit)? = null,
-    isChecked: () -> Boolean,
+    isChecked: (() -> Boolean)? = null,
     isSelecting: Boolean = false,
 ) {
     Column{
@@ -63,7 +63,7 @@ fun CollectionCard(
 
             if (isSelecting) {
                 CircularCheckbox(
-                    checked = isChecked(),
+                    checked = isChecked?.invoke()?: false,
                     onCheckedChange = { onItemClick(item) },
                     modifier = Modifier
                         .offset(x = 8.dp, y = 8.dp)
