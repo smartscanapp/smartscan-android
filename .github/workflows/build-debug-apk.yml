@@ -1,3 +1,21 @@
+name: Build debug APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - fix/314-model-download
+      - main
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
       - name: Checkout
         uses: actions/checkout@v5
 
@@ -17,3 +35,20 @@
 
       - name: Build debug APK
         run: ./gradlew assembleDebug --stacktrace --no-daemon
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: smartscan-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+
+      - name: Create prerelease with APK
+        if: github.event_name == 'workflow_dispatch'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: debug-${{ github.run_number }}
+          name: SmartScan debug build ${{ github.run_number }}
+          body: Debug APK built from ${{ github.sha }} for testing issue #314.
+          files: app/build/outputs/apk/debug/app-debug.apk
+          prerelease: true
