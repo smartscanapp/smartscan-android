@@ -2,13 +2,13 @@ package com.fpf.smartscan.core.models
 
 import android.app.Application
 import android.util.Log
-import com.fpf.smartscansdk.core.SmartScanException
 import com.fpf.smartscansdk.core.embeddings.TextEmbeddingProvider
 import com.fpf.smartscansdk.ml.models.ModelInfo
 import com.fpf.smartscansdk.ml.models.ModelManager
 import com.fpf.smartscansdk.ml.models.ModelName
 import com.fpf.smartscansdk.ml.models.ModelRegistry
 import com.fpf.smartscansdk.ml.models.ModelType
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -46,13 +46,30 @@ class ModelRepository(
         scope.launch {
             _modelDownloadStatus.update { ModelDownloadStatus.ACTIVE }
             try {
-                ModelManager.downloadModelInternal(application, modelInfo) { progress ->
+                val result = ModelManager.downloadModelInternal(application, modelInfo) { progress ->
                     _modelDownloadProgress.update { progress }
                 }
-                _modelDownloadStatus.update { ModelDownloadStatus.COMPLETE }
-                _installedModels.update { it + modelInfo.name }
-            } catch (e: SmartScanException.ModelDownloadFailed) {
-                Log.e(TAG, "Model download failed: $e")
+                result.fold(
+                    onSuccess = {
+                        if (ModelManager.modelExists(application, modelInfo.name)) {
+                            _installedModels.update { it + modelInfo.name }
+                            _modelDownloadStatus.update { ModelDownloadStatus.COMPLETE }
+                        } else {
+                            Log.e(TAG, "Model download failed: downloaded model is incomplete")
+                            _modelDownloadStatus.update { ModelDownloadStatus.FAILED }
+                        }
+                    },
+                    onFailure = { e ->
+                        if (e is CancellationException) throw e
+                        Log.e(TAG, "Model download failed", e)
+                        _modelDownloadStatus.update { ModelDownloadStatus.FAILED }
+                    }
+                )
+            } catch (e: CancellationException) {
+                _modelDownloadStatus.update { ModelDownloadStatus.CANCELLED }
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "Model download failed", e)
                 _modelDownloadStatus.update { ModelDownloadStatus.FAILED }
             }
         }
