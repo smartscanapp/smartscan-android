@@ -24,8 +24,6 @@ class SearchEngine(
     private val videoEmbedStore: FileEmbeddingStore,
     private val imageConceptEmbedStore: FileEmbeddingStore,
     private val videoConceptEmbedStore: FileEmbeddingStore,
-    private val clusterEmbedStore: FileEmbeddingStore,
-    private val clusterCrossRefRepository: ClusterCrossRefRepository,
     private val vlmTextSimThreshold: Float = 0.2f,
     private val vlmImageSimThreshold: Float = 0.5f,
     private val conceptSimThreshold: Float = ConceptManager.DEFAULT_SIMILARITY_THRESHOLD,
