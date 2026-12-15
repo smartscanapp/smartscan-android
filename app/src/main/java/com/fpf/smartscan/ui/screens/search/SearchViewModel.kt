@@ -291,10 +291,10 @@ class SearchViewModel(
     }
 
     private fun parseTextQuery(query: String): ParsedQuery{
-        val regex = Regex("""^#([a-zA-Z0-9_]+)""")
+        val regex = Regex("""^\s*#([a-zA-Z0-9_]+)""")
         val match = regex.find(query)
         val tag = match?.groupValues?.get(1)
-        val actualQueryStart = if(!tag.isNullOrBlank()) tag.length + 1 else 0
+        val actualQueryStart = match?.range?.last?.plus(1) ?: 0
         var actualQuery = query.substring(actualQueryStart).trim()
         val isDescriptionSearch = if (actualQuery.startsWith(SearchQuery.DESCRIPTION_SEARCH_PREFIX)) {
             actualQuery = actualQuery.removePrefix(SearchQuery.DESCRIPTION_SEARCH_PREFIX).trim()

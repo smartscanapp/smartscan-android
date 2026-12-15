@@ -89,8 +89,8 @@ fun SearchBar(
     val operatorColor =  MaterialTheme.colorScheme.onSurface.copy(0.5f)
 
     val ot = OutputTransformation {
-        val tagRegex = Regex("^#\\w+")
-        val descriptionRegex = Regex("""^(?:#\w+\s+)?(${Regex.escape(DESCRIPTION_SEARCH_PREFIX)})""")
+        val tagRegex = Regex("""^\s*#\w+""")
+        val descriptionRegex = Regex("""^\s*(?:#\w+\s+)?(${Regex.escape(DESCRIPTION_SEARCH_PREFIX)})""")
 
         tagRegex.find(searchFieldState.text)?.let { match ->
             addStyle(
