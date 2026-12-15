@@ -78,6 +78,12 @@ class SearchViewModel(
         private const val RECENT_SEARCHES_LIMIT = 10
     }
 
+    private data class ParsedQuery(
+        val tag: String?,
+        val isDescriptionSearch: Boolean,
+        val query: String
+    )
+
     private val textEmbedder  = ClipTextEmbedder(ModelAssetSource.Resource(application.resources, R.raw.clip_text_encoder_quant), vocabSource = ModelAssetSource.Resource(application.resources, R.raw.vocab), mergesSource = ModelAssetSource.Resource(application.resources, R.raw.merges))
     private val imageEmbedder = ClipImageEmbedder(ModelAssetSource.Resource(application.resources, R.raw.clip_image_encoder_quant))
 
@@ -248,14 +254,15 @@ class SearchViewModel(
         viewModelScope.launch(Dispatchers.Default) {
             try {
                 val query = searchFieldState.text.toString()
-                val (tag, actualQuery) = searchEngine.parseTextQuery(query)
-                tag?.let{ tag ->
+                val parsedQuery = parseTextQuery(query)
+
+                parsedQuery.tag?.let{ tag ->
                     val ids = getMediaMatchingTag(tag, _state.value.mediaType, state.value.filter.startDate, state.value.filter.endDate)
                     _state.update { it.copy(filter = it.filter.copy(tag=tag, ids = ids)) }
                     tagManager.updateLastUsage(tag)
                 }
                 val state = _state.value
-                val tagOnlySearch = actualQuery.isBlank() && tag != null
+                val tagOnlySearch = parsedQuery.query.isBlank() && parsedQuery.tag != null
                 val queryResults =  when{
                     tagOnlySearch -> state.filter.ids.toList()
                     state.queryImage != null -> {
@@ -265,7 +272,7 @@ class SearchViewModel(
                         results
                     }
                     searchFieldState.text.toString().isNotBlank() -> {
-                        val searchQuery = SearchQuery.TextQuery(text = searchFieldState.text.toString(), filter = state.filter)
+                        val searchQuery = SearchQuery.TextQuery(text = searchFieldState.text.toString(), isDescriptionSearch = parsedQuery.isDescriptionSearch, filter = state.filter)
                         val results = searchEngine.search(getApplication(), searchQuery)
                         addRecentSearch(searchQuery.text)
                         _event.emit(SearchEvent(SearchEventType.TEXT_QUERY, success = true))
@@ -281,6 +288,21 @@ class SearchViewModel(
                 _state.update{it.copy(loading = false)}
             }
         }
+    }
+
+    private fun parseTextQuery(query: String): ParsedQuery{
+        val regex = Regex("""^#([a-zA-Z0-9_]+)""")
+        val match = regex.find(query)
+        val tag = match?.groupValues?.get(1)
+        val actualQueryStart = if(!tag.isNullOrBlank()) tag.length + 1 else 0
+        var actualQuery = query.substring(actualQueryStart).trim()
+        val isDescriptionSearch = if (actualQuery.startsWith(SearchQuery.DESCRIPTION_SEARCH_PREFIX)) {
+            actualQuery = actualQuery.removePrefix(SearchQuery.DESCRIPTION_SEARCH_PREFIX).trim()
+            true
+        } else {
+            false
+        }
+        return ParsedQuery(tag, isDescriptionSearch, actualQuery)
     }
 
     private suspend fun handleSearchResult(queryResults: List<Long>) {
