@@ -7,17 +7,15 @@ import com.fpf.smartscan.core.data.clusters.ClusterCrossRefRepository
 import com.fpf.smartscan.core.errors.AppException
 import com.fpf.smartscan.core.media.MediaType
 import com.fpf.smartscan.core.models.ModelRepository
-import com.fpf.smartscansdk.core.embeddings.Embedding
 import com.fpf.smartscansdk.core.embeddings.FileEmbeddingStore
 import com.fpf.smartscansdk.core.embeddings.ImageEmbeddingProvider
 import com.fpf.smartscansdk.core.embeddings.QueryResult
 import com.fpf.smartscansdk.core.embeddings.TextEmbeddingProvider
-import com.fpf.smartscansdk.core.embeddings.dot
+import com.fpf.smartscansdk.core.embeddings.generatePrototypeEmbedding
 import com.fpf.smartscansdk.core.embeddings.toQInt8Embed
 import com.fpf.smartscansdk.core.media.getBitmapFromUri
 import com.fpf.smartscansdk.ml.embeddings.clip.ClipImageEmbedder
-import kotlin.math.ln
-import kotlin.math.sqrt
+
 
 class SearchEngine(
     private val dualEncoderVlm: Pair<TextEmbeddingProvider, ImageEmbeddingProvider>,
@@ -35,7 +33,8 @@ class SearchEngine(
 
     companion object {
         private const val TAG = "SearchEngine"
-        private const val COHESION_TOP_K = 10
+        private const val PROTOTYPE_TOP_K = 5
+        private const val QUERY_SCORE_WEIGHT = 0.85f
     }
 
      private val dualEngineVlmTextEmbedder: TextEmbeddingProvider
@@ -76,13 +75,47 @@ class SearchEngine(
             val stStore = getStStore(searchQuery.filter.mediaType)
             val stQueryResult = stStore.query(stQueryEmbed, Int.MAX_VALUE, conceptSimThreshold, searchQuery.filter.ids.toSet(),  startDate = searchQuery.filter.startDate, endDate = searchQuery.filter.endDate, includeSims = true)
             stQueryResult.toSimsMap()
-        }else{
+        }else {
             val queryEmbed = dualEngineVlmTextEmbedder.embed(query).toQInt8Embed()
             val vlmStore = getStore(searchQuery.filter.mediaType)
-            val queryResult = vlmStore.query(queryEmbed, Int.MAX_VALUE, vlmTextSimThreshold, searchQuery.filter.ids.toSet(),  startDate = searchQuery.filter.startDate, endDate = searchQuery.filter.endDate, includeSims = true)
-            queryResult.toSimsMap()
-        }
 
+            val queryResult = vlmStore.query(
+                queryEmbed,
+                topK=Int.MAX_VALUE,
+                threshold = vlmTextSimThreshold,
+                ids=searchQuery.filter.ids.toSet(),
+                startDate = searchQuery.filter.startDate,
+                endDate = searchQuery.filter.endDate,
+                includeSims = true
+            )
+
+            val vlmSims = queryResult.toSimsMap().toMutableMap()
+
+            val topMatches = vlmStore.get(vlmSims.keys.take(PROTOTYPE_TOP_K))
+            val prototype = if(topMatches.isNotEmpty()) generatePrototypeEmbedding(topMatches.map{it.embedding}) else null
+
+            prototype?.let { top ->
+                val topMatchResult = vlmStore.query(
+                    top,
+                    topK = vlmSims.keys.size,
+                    threshold = 0f,
+                    ids=vlmSims.keys,
+                    startDate = searchQuery.filter.startDate,
+                    endDate = searchQuery.filter.endDate,
+                    includeSims = true
+                )
+
+                val topMatchSims = topMatchResult.toSimsMap()
+
+                vlmSims.keys.toList().forEach { id ->
+                    val originalScore = vlmSims.getValue(id)
+                    val secondaryScore = topMatchSims[id] ?: 0f
+                    vlmSims[id] = QUERY_SCORE_WEIGHT * originalScore + (1f - QUERY_SCORE_WEIGHT) * secondaryScore
+                }
+            }
+
+            vlmSims
+        }
         val cutOffScore = calculateRelevanceCutoff(scores.values.map{it.toDouble()})
         return scores.filter{it.value >= cutOffScore}.keys.toList()
     }
@@ -99,25 +132,6 @@ class SearchEngine(
         val vlmSims = queryResult.toSimsMap()
         val cutOffScore = calculateRelevanceCutoff(vlmSims.values.map{it.toDouble()})
         return vlmSims.filter{it.value >= cutOffScore}.keys.toList()
-    }
-
-    private fun computeTopKCohesion(embeddings: List<Embedding>): Float {
-        val size = embeddings.size
-        if (size < 2) return 0f
-
-        val sims = embeddings.drop(1) dot embeddings[0]
-        if (sims.isEmpty()) return 0f
-
-        val meanSim = sims.average().toFloat()
-        val stdSim = sqrt(sims.map { (it - meanSim) * (it - meanSim) }.average()).toFloat()
-        val maxSim = sims.maxOrNull() ?: return 0f
-        val cohesion = (meanSim - stdSim) / maxSim
-
-        // Logarithmic size weighting: rewards larger result sets with diminishing returns.
-        val sizeWeight = ln(size.toFloat() + 1f) / ln((size + 1).toFloat())
-
-//        Log.d(TAG, "top k sims=$sims, size=${embeddings.size}, weight=$sizeWeight")
-        return cohesion * sizeWeight
     }
 
     private fun getStore(mediaType: MediaType) = if(mediaType == MediaType.VIDEO) videoEmbedStore else imageEmbedStore
