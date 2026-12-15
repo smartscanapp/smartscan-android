@@ -2,15 +2,12 @@ package com.fpf.smartscan.core.search
 
 import android.net.Uri
 
-
 sealed interface SearchQuery {
     val filter: SearchFilter
 
-    val isImageQuery: Boolean
-        get() = this is ImageQuery
-
-    val isTextQuery: Boolean
-        get() = this is TextQuery
+    companion object {
+        const val DESCRIPTION_SEARCH_PREFIX = "text:"
+    }
 
     data class ImageQuery(
         val uri: Uri,
@@ -19,6 +16,7 @@ sealed interface SearchQuery {
 
     data class TextQuery(
         val text: String,
+        val isDescriptionSearch: Boolean = false,
         override val filter: SearchFilter = SearchFilter(),
     ) : SearchQuery
 }

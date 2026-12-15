@@ -214,8 +214,9 @@
     <string name="placeholders_collection_name">Enter collection name</string>
     <string name="placeholders_search_images">Search images</string>
     <string name="placeholders_search_videos">Search videos</string>
-    <string name="placeholders_search_by_tag">Search by tag: #tag</string>
-    <string name="placeholders_search_by_tag_query">Search by tag: #tag query</string>
+    <string name="placeholders_search_by_tag">Search by tag (#tag)</string>
+    <string name="placeholders_search_by_tag_query">Search by tag (#tag query)</string>
+    <string name="placeholders_search_descriptions">Search descriptions (text: query)</string>
     <string name="placeholders_media_detail_description">Describe what this is about and or why it\'s important or useful.</string>
 
     <!--Updates-->
