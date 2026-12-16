@@ -90,9 +90,9 @@ class SearchEngine(
             val vlmSims = queryResult.toSimsMap().toMutableMap()
 
             val topMatches = vlmStore.get(vlmSims.keys.take(PROTOTYPE_TOP_K))
-            val prototype = if(topMatches.isNotEmpty()) generatePrototypeEmbedding(topMatches.map{it.embedding}) else null
+            val prototype = if(topMatches.size > 1) generatePrototypeEmbedding(topMatches.map{it.embedding}) else null
 
-            prototype?.let { top ->
+            val reranked = prototype?.let { top ->
                 val topMatchResult = vlmStore.query(
                     top,
                     topK = vlmSims.keys.size,
@@ -110,9 +110,9 @@ class SearchEngine(
                     val secondaryScore = topMatchSims[id] ?: 0f
                     vlmSims[id] = QUERY_SCORE_WEIGHT * originalScore + (1f - QUERY_SCORE_WEIGHT) * secondaryScore
                 }
+                vlmSims.entries.sortedByDescending { it.value }.associate { it.toPair() }
             }
-
-            vlmSims
+            reranked?: vlmSims
         }
         val cutOffScore = calculateRelevanceCutoff(scores.values.map{it.toDouble()})
         return scores.filter{it.value >= cutOffScore}.keys.toList()
