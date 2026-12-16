@@ -2,8 +2,6 @@ package com.fpf.smartscan.core.search
 
 import android.content.Context
 import android.util.Log
-import com.fpf.smartscan.core.concepts.ConceptManager
-import com.fpf.smartscan.core.data.clusters.ClusterCrossRefRepository
 import com.fpf.smartscan.core.errors.AppException
 import com.fpf.smartscan.core.media.MediaType
 import com.fpf.smartscan.core.models.ModelRepository
@@ -24,9 +22,9 @@ class SearchEngine(
     private val videoEmbedStore: FileEmbeddingStore,
     private val imageConceptEmbedStore: FileEmbeddingStore,
     private val videoConceptEmbedStore: FileEmbeddingStore,
-    private val vlmTextSimThreshold: Float = 0.2f,
+    private val vlmTextSimThreshold: Float = 0.22f,
     private val vlmImageSimThreshold: Float = 0.5f,
-    private val conceptSimThreshold: Float = ConceptManager.DEFAULT_SIMILARITY_THRESHOLD,
+    private val stSimThreshold: Float = 0.25f,
     ) {
 
     companion object {
@@ -65,15 +63,23 @@ class SearchEngine(
             return emptyList()
         }
         require(searchQuery.filter.mediaType != null){"Media type is require"} // TODO: null searches both?
-        if(!dualEngineVlmTextEmbedder.isInitialized())dualEngineVlmTextEmbedder.initialize()
-        if(!miniLmTextEmbedder.isInitialized())miniLmTextEmbedder.initialize()
 
         val scores = if(searchQuery.isDescriptionSearch){
+            if(!miniLmTextEmbedder.isInitialized()) miniLmTextEmbedder.initialize()
             val stQueryEmbed = miniLmTextEmbedder.embed(query).toQInt8Embed()
             val stStore = getStStore(searchQuery.filter.mediaType)
-            val stQueryResult = stStore.query(stQueryEmbed, Int.MAX_VALUE, conceptSimThreshold, searchQuery.filter.ids.toSet(),  startDate = searchQuery.filter.startDate, endDate = searchQuery.filter.endDate, includeSims = true)
+            val stQueryResult = stStore.query(
+                stQueryEmbed,
+                topK = Int.MAX_VALUE,
+                threshold = stSimThreshold,
+                ids=searchQuery.filter.ids.toSet(),
+                startDate = searchQuery.filter.startDate,
+                endDate = searchQuery.filter.endDate,
+                includeSims = true
+            )
             stQueryResult.toSimsMap()
         }else {
+            if(!dualEngineVlmTextEmbedder.isInitialized()) dualEngineVlmTextEmbedder.initialize()
             val queryEmbed = dualEngineVlmTextEmbedder.embed(query).toQInt8Embed()
             val vlmStore = getStore(searchQuery.filter.mediaType)
 
@@ -90,7 +96,8 @@ class SearchEngine(
             val vlmSims = queryResult.toSimsMap().toMutableMap()
 
             val topMatches = vlmStore.get(vlmSims.keys.take(PROTOTYPE_TOP_K))
-            val prototype = if(topMatches.size > 1) generatePrototypeEmbedding(topMatches.map{it.embedding}) else null
+            val usePrototypeReranking =  vlmSims.size >= PROTOTYPE_TOP_K * 2
+            val prototype = if(usePrototypeReranking) generatePrototypeEmbedding(topMatches.map{it.embedding}) else null
 
             val reranked = prototype?.let { top ->
                 val topMatchResult = vlmStore.query(
