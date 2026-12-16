@@ -32,12 +32,10 @@ val viewModelModule = module {
             application = get(),
             imageEmbedStore = get(IMAGE_EMBED_STORE),
             videoEmbedStore = get(VIDEO_EMBED_STORE),
-            clusterEmbedStore = get(CLUSTER_EMBED_STORE),
             imageConceptEmbedStore = get(CONCEPT_IMAGE_EMBED_STORE),
             videoConceptEmbedStore = get(CONCEPT_VIDEO_EMBED_STORE),
             mediaMetadataRepository = get(),
             tagManager = get(),
-            clusterCrossRefRepository = get(),
             modelRepository = get(),
             sharedPrefs = get()
         )

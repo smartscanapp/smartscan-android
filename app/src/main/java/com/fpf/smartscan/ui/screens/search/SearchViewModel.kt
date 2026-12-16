@@ -64,9 +64,7 @@ class SearchViewModel(
     private val videoEmbedStore: FileEmbeddingStore,
     private val imageConceptEmbedStore: FileEmbeddingStore,
     private val videoConceptEmbedStore: FileEmbeddingStore,
-    private val clusterEmbedStore: FileEmbeddingStore,
     private val tagManager: TagManager,
-    private val clusterCrossRefRepository: ClusterCrossRefRepository,
     private val mediaMetadataRepository: MediaMetadataRepository,
     private val modelRepository: ModelRepository,
     private val sharedPrefs: SharedPreferences
@@ -93,8 +91,6 @@ class SearchViewModel(
         videoEmbedStore=videoEmbedStore,
         imageConceptEmbedStore=imageConceptEmbedStore,
         videoConceptEmbedStore=videoConceptEmbedStore,
-        clusterEmbedStore=clusterEmbedStore,
-        clusterCrossRefRepository = clusterCrossRefRepository,
         modelRepository=modelRepository
     )
     val allTags: StateFlow<List<Tag>> = tagManager.allTagsFlow.stateIn(viewModelScope, SharingStarted.Lazily, emptyList())

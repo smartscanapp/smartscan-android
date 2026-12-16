@@ -1,15 +1,18 @@
 
 package com.fpf.smartscan.core.search
 
+import android.util.Log
+
 private const val EPS = 1e-6
 
 fun calculateRelevanceCutoff(
     scores: List<Double>,
     minDropRatio: Double = 0.2,
-    gapMultiplier: Double = 4.0,
+    gapMultiplier: Double = 2.0,
     gapWindowSize: Int = 3
 ): Double {
-// Log.d(TAG, scores.mapIndexed { idx, score -> "idx=$idx, score=$score" }.joinToString("\n"))
+    val tag = "calculateRelevanceCutoff"
+//    Log.d(tag, scores.mapIndexed { idx, score -> "idx=$idx, score=$score" }.joinToString("\n"))
 
     if (scores.size <= 1) return scores.firstOrNull() ?: 0.0
 
@@ -35,7 +38,7 @@ fun calculateRelevanceCutoff(
             gapCount >= gapWindowSize &&
             adjacentGap >= averageGap * gapMultiplier
         ) {
-//                Log.d(TAG, "Cutoff at index=${i - 1}, score=${scores[i - 1]}, adjacentGap=$adjacentGap, averageGap=$averageGap")
+//            Log.d(tag, "Cutoff at index=${i - 1}, score=${scores[i - 1]}, adjacentGap=$adjacentGap, averageGap=$averageGap")
             return scores[i - 1]
         }
     }
