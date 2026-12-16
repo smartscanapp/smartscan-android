@@ -17,8 +17,8 @@ extensions.configure<ApplicationExtension> {
         applicationId = "com.fpf.smartscan"
         minSdk = 30
         targetSdk = 36
-        versionCode = 26
-        versionName = "2.0.2"
+        versionCode = 27
+        versionName = "2.0.3"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
