@@ -28,7 +28,6 @@ import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AddPhotoAlternate
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -49,6 +48,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import com.fpf.smartscan.core.search.SearchQuery.Companion.DESCRIPTION_SEARCH_PREFIX
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -86,12 +86,26 @@ fun SearchBar(
     val interactionSource = remember { MutableInteractionSource() }
     val isFocused by interactionSource.collectIsFocusedAsState()
     val outlineColor = if(isFocused) MaterialTheme.colorScheme.primary else Color.Transparent
-    val tagColor =  MaterialTheme.colorScheme.onSurface.copy(0.5f)
+    val operatorColor =  MaterialTheme.colorScheme.onSurface.copy(0.5f)
+
     val ot = OutputTransformation {
-        val regex = Regex("^#\\w+")
-        regex.findAll(searchFieldState.text).forEach {
-            match ->
-            addStyle( SpanStyle(color = tagColor, fontStyle = FontStyle.Italic), match.range.first, match.range.last + 1 )
+        val tagRegex = Regex("""^\s*#\w+""")
+        val descriptionRegex = Regex("""^\s*(?:#\w+\s+)?(${Regex.escape(DESCRIPTION_SEARCH_PREFIX)})""")
+
+        tagRegex.find(searchFieldState.text)?.let { match ->
+            addStyle(
+                SpanStyle(color = operatorColor, fontStyle = FontStyle.Italic),
+                match.range.first,
+                match.range.last + 1
+            )
+        }
+
+        descriptionRegex.find(searchFieldState.text)?.groups?.get(1)?.let { match ->
+            addStyle(
+                SpanStyle(color = operatorColor, fontStyle = FontStyle.Italic),
+                match.range.first,
+                match.range.last + 1
+            )
         }
     }
 

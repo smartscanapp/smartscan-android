@@ -107,9 +107,10 @@ fun SearchScreen(
             MediaType.IMAGE -> stringResource(R.string.placeholders_search_images)
             MediaType.VIDEO -> stringResource(R.string.placeholders_search_videos)
         },
-       stringResource(R.string.placeholders_search_by_tag),
+        stringResource(R.string.placeholders_search_descriptions),
+        stringResource(R.string.placeholders_search_by_tag),
         stringResource(R.string.placeholders_search_by_tag_query),
-    )
+        )
     val searchResultsVisible = searchResults.itemCount > 0
     val searchEnabled =  hasStoragePermission && !state.loading
     var mediaItems by remember {mutableStateOf<List<MediaItem>?>(null)}

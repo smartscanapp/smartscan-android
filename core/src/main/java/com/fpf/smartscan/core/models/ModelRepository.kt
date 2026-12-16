@@ -2,7 +2,6 @@ package com.fpf.smartscan.core.models
 
 import android.app.Application
 import android.util.Log
-import com.fpf.smartscansdk.core.SmartScanException
 import com.fpf.smartscansdk.core.embeddings.TextEmbeddingProvider
 import com.fpf.smartscansdk.ml.models.ModelInfo
 import com.fpf.smartscansdk.ml.models.ModelManager
@@ -46,12 +45,17 @@ class ModelRepository(
         scope.launch {
             _modelDownloadStatus.update { ModelDownloadStatus.ACTIVE }
             try {
-                ModelManager.downloadModelInternal(application, modelInfo) { progress ->
+                val result = ModelManager.downloadModelInternal(application, modelInfo) { progress ->
                     _modelDownloadProgress.update { progress }
                 }
-                _modelDownloadStatus.update { ModelDownloadStatus.COMPLETE }
-                _installedModels.update { it + modelInfo.name }
-            } catch (e: SmartScanException.ModelDownloadFailed) {
+                result.fold(
+                    onSuccess = {
+                        _modelDownloadStatus.update { ModelDownloadStatus.COMPLETE }
+                        _installedModels.update { it + modelInfo.name }
+                    },
+                    onFailure = { error -> throw error }
+                )
+            } catch (e: Exception) {
                 Log.e(TAG, "Model download failed: $e")
                 _modelDownloadStatus.update { ModelDownloadStatus.FAILED }
             }
@@ -96,5 +100,4 @@ enum class ModelDownloadStatus {
     ACTIVE,
     COMPLETE,
     FAILED,
-    CANCELLED
 }
