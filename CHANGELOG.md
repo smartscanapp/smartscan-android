@@ -1,3 +1,17 @@
+## v2.0.3 - 16/12/2026
+
+### Added
+* Added search description operator for searching media descriptions eliminating the need for internal model routing
+
+### Changed
+* Improved search ranking and relevance using prototype reranking
+* Improved relevance cutoff calculation
+
+### Fixed
+* Fixed handling of model download failures
+
+___
+
 ## v2.0.2 - 07/12/2026
 
 ### Added
