@@ -102,11 +102,8 @@ class MainViewModel(
 
     fun getUpdates(): List<String> {
         return listOf(
-            application.getString(R.string.update_fix_slow_data_loading),
-            application.getString(R.string.update_fix_search_loading),
-            application.getString(R.string.update_improve_search_routing),
-            application.getString(R.string.update_improve_search_screen),
-            application.getString(R.string.update_copy_media_description),
+            application.getString(R.string.update_add_search_description_operator),
+            application.getString(R.string.update_improve_search),
             application.getString(R.string.update_minor_improvements)
         )
     }
