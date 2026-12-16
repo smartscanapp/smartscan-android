@@ -345,12 +345,11 @@ fun CollectionItemsScreen(
                      isChecked = { item in state.selection.selectedItems || (state.selection.selectAll && item !in state.selection.excludedItems)},
                      onError = mediaViewModel::onErrorAsyncImage
                   )
-              }
+              },
+               placeholder = {
+                   EmptyItemsScreen(isVisible = items.itemCount == 0)
+               }
           )
-
-            EmptyItemsScreen(
-                isVisible = items.itemCount == 0
-            )
         }
 
         if(state.mediaToView != null && mediaItems != null){
