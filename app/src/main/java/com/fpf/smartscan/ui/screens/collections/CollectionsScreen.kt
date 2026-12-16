@@ -328,10 +328,11 @@ fun CollectionsScreen(
                         isSelecting = state.selection.isSelecting,
                         isChecked = { item in state.selection.selectedItems || ( state.selection.selectAll && item !in  state.selection.excludedItems)},
                     )
+                },
+                placeholder = {
+                    EmptyCollectionScreen(isVisible = !isCollectionVisible, isMainScanRequired =isMainScanRequired, collectionType = state.collectionType )
                 }
             )
-
-            EmptyCollectionScreen(isVisible = !isCollectionVisible, isMainScanRequired =isMainScanRequired, collectionType = state.collectionType )
         }
 
 
