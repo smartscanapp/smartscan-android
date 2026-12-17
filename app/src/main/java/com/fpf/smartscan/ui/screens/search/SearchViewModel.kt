@@ -19,7 +19,6 @@ import androidx.paging.cachedIn
 import kotlinx.coroutines.Dispatchers
 import com.fpf.smartscan.R
 import com.fpf.smartscan.constants.PrefsKeys
-import com.fpf.smartscan.core.data.clusters.ClusterCrossRefRepository
 import com.fpf.smartscan.core.data.mappers.toItem
 import com.fpf.smartscan.core.data.media.MediaMetadataRepository
 import com.fpf.smartscan.events.SearchEvent
@@ -128,7 +127,7 @@ class SearchViewModel(
                         SearchPagingSource(
                             filter = filters.toMediaFilter(),
                             sortBy=sortBy,
-                            resultIds = _state.value.resultIds!!.toList(),
+                            resultIds = resultIds.toList(),
                             mediaMetadataRepository = mediaMetadataRepository,
                         )
                     }
@@ -151,7 +150,7 @@ class SearchViewModel(
             }
             is SearchAction.RemoveUploadedImage -> removeUploadedImage()
             is SearchAction.SetEndDateFilter -> setEndDateFilter(action.date)
-            is SearchAction.SetMediaTypeFilter -> setMediaType(action.mediaType)
+            is SearchAction.SetMediaTypeFilter -> setMediaTypeFilter(action.mediaType)
             is SearchAction.SetStartDateFilter -> setStartDateFilter(action.date)
             is SearchAction.ShareResults -> shareItems(action.context)
             is SearchAction.TagItems -> tagItems(action.tag)
@@ -178,14 +177,14 @@ class SearchViewModel(
 
         when(intentSearchQuery) {
             is SearchQuery.ImageQuery -> {
-                setMediaType(intentSearchQuery.filter.mediaType?: MediaType.IMAGE)
+                setMediaTypeFilter(intentSearchQuery.filter.mediaType?: MediaType.IMAGE)
                 setQueryImage(intentSearchQuery.uri)
                 search()
                 hasHandledExternalSearch = true
             }
 
             is SearchQuery.TextQuery -> {
-                setMediaType(intentSearchQuery.filter.mediaType?: MediaType.IMAGE)
+                setMediaTypeFilter(intentSearchQuery.filter.mediaType?: MediaType.IMAGE)
                 searchFieldState.edit { replace(0, searchFieldState.text.length, intentSearchQuery.text) }
                 search()
                 hasHandledExternalSearch = true
@@ -225,11 +224,6 @@ class SearchViewModel(
     private fun clearSelection() = _state.update{it.copy(selection = SelectionUtils.clearSelection(it.selection))}
     private fun resetSelection() = _state.update{it.copy(selection = SelectionUtils.resetSelection(it.selection))}
     private fun toggleSelectionMode() = _state.update { it.copy(selection = SelectionUtils.toggleSelectionMode(it.selection)) }
-
-    private fun setMediaType(type: MediaType) {
-        _state.update { it.copy(filter = it.filter.copy(mediaType = type)) }
-        reset()
-    }
 
     private fun reset(){
         _state.update{ it.copy(
@@ -332,7 +326,11 @@ class SearchViewModel(
     private fun setEndDateFilter(date: Long?) = _state.update {it.copy(filter = it.filter.copy(endDate = date))}
     private fun setDuplicateFilter(duplicateFilter: Boolean?) {
         _state.update { it.copy(filter = it.filter.copy(isDuplicate = duplicateFilter)) }
-        resetSelection()
+        resetSelection() //required
+    }
+    private fun setMediaTypeFilter(type: MediaType) {
+        _state.update { it.copy(filter = it.filter.copy(mediaType = type)) }
+        reset()
     }
     private fun resetFilters() = _state.update {it.copy(filter = it.filter.copy(endDate = null, startDate = null, mediaType = defaultMediaType, isDuplicate = null, ids=emptyList()))}
 
