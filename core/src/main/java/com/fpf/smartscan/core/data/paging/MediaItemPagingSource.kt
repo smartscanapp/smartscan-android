@@ -18,22 +18,16 @@ abstract class MediaItemPagingSource(
         val pageSize = params.loadSize
         val offset = page * pageSize
 
-        // over-fetch by 1 item to detect end of data without using count()
-        return try {
-            val mediaMetadataList = getMediaItems(filter, sortBy=sortBy, pageSize=pageSize, offset=offset)
-            val hasMore = mediaMetadataList.size > pageSize
-            val pageItems = if (hasMore) mediaMetadataList.dropLast(1) else mediaMetadataList
-            val mediaItems = pageItems.map {it.toItem()}
+        val mediaMetadataList = getMediaItems(filter, sortBy=sortBy, pageSize=pageSize, offset=offset)
+        val hasMore = mediaMetadataList.size > pageSize
+        val pageItems = if (hasMore) mediaMetadataList.dropLast(1) else mediaMetadataList
+        val mediaItems = pageItems.map {it.toItem()}
 
-            LoadResult.Page(
-                data = mediaItems,
-                prevKey = if (page == 0) null else page - 1,
-                nextKey = if (hasMore) page + 1 else null
-            )
-
-        } catch (e: Exception) {
-            LoadResult.Error(e)
-        }
+        return LoadResult.Page(
+            data = mediaItems,
+            prevKey = if (page == 0) null else page - 1,
+            nextKey = if (hasMore) page + 1 else null
+        )
     }
 
     override fun getRefreshKey(state: PagingState<Int, MediaItem>): Int? {
