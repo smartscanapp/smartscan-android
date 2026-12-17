@@ -474,7 +474,7 @@ fun SearchScreen(
                     onClose = { searchViewModel.onAction(SearchAction.ClearResultView)},
                     onUpdateSearchImage = {
                         searchViewModel.onAction(SearchAction.ClearResultView)
-                        searchViewModel.onAction(SearchAction.SetQueryImageAndSearch(result.uri))
+                        searchViewModel.onAction(SearchAction.SetQueryImageAndSearch(it))
                     },
                     onSaveUpdatedItem = { updatedMedia, index ->
                         mediaItems = mediaItems?.toMutableList()?.apply {
