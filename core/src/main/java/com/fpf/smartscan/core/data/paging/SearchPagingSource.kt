@@ -3,7 +3,6 @@ package com.fpf.smartscan.core.data.paging
 import com.fpf.smartscan.core.data.media.MediaMetadataRepository
 import com.fpf.smartscan.core.media.MediaFilter
 import com.fpf.smartscan.core.media.MediaMetadata
-import com.fpf.smartscan.core.search.SearchFilter
 import com.fpf.smartscan.core.search.SortBy
 
 class SearchPagingSource(
@@ -23,7 +22,25 @@ class SearchPagingSource(
         offset: Int
     ): List<MediaMetadata> {
 
-        val pageIds = resultIds
+        val activeResultIds = when (filter.isDuplicate) {
+            null -> resultIds
+            else -> {
+                val duplicateIds = mediaMetadataRepository.getIds(
+                    mediaIds = resultIds,
+                    type = filter.mediaType,
+                    isDuplicate = true
+                ).toSet()
+
+                // filter intentionally used to preserve semantic ordering of resultIds
+                if (filter.isDuplicate) {
+                    resultIds.filter { it in duplicateIds }
+                } else {
+                    resultIds.filterNot { it in duplicateIds }
+                }
+            }
+        }
+
+        val pageIds = activeResultIds
             .drop(offset)
             .take(pageSize + 1)
 
@@ -37,9 +54,7 @@ class SearchPagingSource(
         val items = mediaMetadataRepository.getByIds(
             mediaIds = pageIds,
             type = filter.mediaType,
-            isDuplicate = filter.isDuplicate
         )
-
         val itemsById = items.associateBy { it.id }
 
         return pageIds.mapNotNull(itemsById::get)
