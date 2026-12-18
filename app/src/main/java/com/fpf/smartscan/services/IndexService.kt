@@ -24,12 +24,14 @@ import com.fpf.smartscan.core.concepts.getAllowedClusters
 import com.fpf.smartscan.core.concepts.getAllowedTags
 import com.fpf.smartscan.core.index.IndexJobType
 import com.fpf.smartscan.core.index.LocalIndexJobManager
+import com.fpf.smartscan.core.index.getUnindexedMedia
 import com.fpf.smartscan.core.media.MediaJobManager
 import com.fpf.smartscan.core.storage.EncryptedStorage
 import com.fpf.smartscan.notifications.NotificationChannels
 import com.fpf.smartscan.settings.loadSettings
 import com.fpf.smartscan.utils.getTimeInMinutesAndSeconds
 import com.fpf.smartscan.notifications.showNotification
+import com.fpf.smartscan.workers.DedupeWorker
 import com.fpf.smartscansdk.core.embeddings.FileEmbeddingStore
 import com.fpf.smartscansdk.core.processors.ProcessorResult
 import com.fpf.smartscansdk.ml.models.ModelAssetSource
@@ -126,8 +128,28 @@ class IndexService : Service(), KoinComponent {
                         val appSettings = loadSettings(sharedPrefs)
                         val allowedImageDirs = appSettings.searchableImageDirectories.map{it.toUri()}
                         val allowedVideoDirs = appSettings.searchableVideoDirectories.map{it.toUri()}
-                        localIndexJobManager.run(mediaTypes, allowedImageDirs=allowedImageDirs, allowedVideoDirs=allowedVideoDirs){ processorResult, mediaType ->
-                            handleLocalIndexResult(processorResult, mediaType)
+                        val images = if(MediaType.IMAGE in mediaTypes){
+                            getUnindexedMedia(
+                                application,
+                                imageEmbedStore,
+                                mediaMetadataRepository,
+                                MediaType.IMAGE,
+                                allowedImageDirs
+                            )
+                        } else emptyList()
+
+                        val videos= if(MediaType.VIDEO in mediaTypes){
+                            getUnindexedMedia(
+                                application,
+                                videoEmbedStore,
+                                mediaMetadataRepository,
+                                MediaType.VIDEO,
+                                allowedVideoDirs
+                            )
+                        }else emptyList()
+
+                        localIndexJobManager.run(images=images, videos = videos){ processorResult, mediaType ->
+                            handleLocalIndexResult(processorResult, mediaType, processedImageIds = images.map{ it.id})
                         }
                     }
                 }
@@ -143,7 +165,7 @@ class IndexService : Service(), KoinComponent {
         return START_NOT_STICKY
     }
 
-    private fun handleLocalIndexResult(processorResult: ProcessorResult, mediaType: MediaType){
+    private fun handleLocalIndexResult(processorResult: ProcessorResult, mediaType: MediaType, processedImageIds: List<Long>){
         when(processorResult){
             is ProcessorResult.Success -> {
                 val (minutes, seconds) = getTimeInMinutesAndSeconds(processorResult.timeElapsed)
@@ -151,7 +173,7 @@ class IndexService : Service(), KoinComponent {
                 val notificationText = "Total ${mediaType.name.lowercase()}s indexed: ${processorResult.totalProcessed}, Time: ${minutes}m ${seconds}s"
                 showNotification(application, indexCompleteTitle, text = notificationText, channelId = NotificationChannels.INDEX, id=NOTIFICATION_ID + 1)
                 if(processorResult.totalProcessed > 0 && mediaType == MediaType.IMAGE) {
-                    mediaJobManager.findAndMarkDuplicates(mediaType)
+                    DedupeWorker.run(applicationContext,  processedImageIds)
                 }
             }
             is ProcessorResult.Failure -> {

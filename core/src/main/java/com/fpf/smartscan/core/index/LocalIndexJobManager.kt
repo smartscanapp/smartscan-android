@@ -1,11 +1,11 @@
 package com.fpf.smartscan.core.index
 
 import android.app.Application
-import android.net.Uri
 import com.fpf.smartscan.core.data.media.MediaMetadataRepository
 import com.fpf.smartscan.core.media.MediaType
 import com.fpf.smartscan.core.cluster.ClusterManager
 import com.fpf.smartscan.core.errors.AppException
+import com.fpf.smartscan.core.media.MediaMetadata
 import com.fpf.smartscansdk.core.embeddings.FileEmbeddingStore
 import com.fpf.smartscansdk.core.embeddings.ImageEmbeddingProvider
 import com.fpf.smartscansdk.core.processors.Concurrency
@@ -28,9 +28,8 @@ class LocalIndexJobManager(
     }
 
     suspend fun run(
-        mediaTypes: List<MediaType>,
-        allowedImageDirs: List<Uri>,
-        allowedVideoDirs: List<Uri>,
+        images: List<MediaMetadata>,
+        videos: List<MediaMetadata>,
         onResult: (suspend (ProcessorResult, MediaType) -> Unit )? = null
     ):  Map<MediaType, ProcessorResult>{
         try {
@@ -42,42 +41,38 @@ class LocalIndexJobManager(
                 concurrencyController.calculateConcurrency()
             }
 
-            mediaTypes.forEach { mediaType ->
-                when (mediaType) {
-                    MediaType.IMAGE -> {
-                        val imageIndexer = ImageIndexer(
-                            imageEmbedder,
-                            context = application,
-                            listener = if(useListener) ImageIndexListener else null,
-                            store = imageEmbedStore,
-                            mediaMetadataRepository = mediaMetadataRepository,
-                            quantize = true,
-                            concurrency=concurrency
-                        )
-                        val items = getUnindexedMedia(application, imageEmbedStore, mediaMetadataRepository, MediaType.IMAGE, allowedImageDirs)
-                        val imagesResult = imageIndexer.index(items)
-                        results[mediaType] = imagesResult
-                        onResult?.invoke(imagesResult, mediaType)
-                    }
+            if(images.isNotEmpty()) {
+                val imageIndexer = ImageIndexer(
+                    imageEmbedder,
+                    context = application,
+                    listener = if (useListener) ImageIndexListener else null,
+                    store = imageEmbedStore,
+                    mediaMetadataRepository = mediaMetadataRepository,
+                    quantize = true,
+                    concurrency = concurrency
+                )
+                val mediaType = MediaType.IMAGE
+                val imagesResult = imageIndexer.index(images)
+                results[mediaType] = imagesResult
+                onResult?.invoke(imagesResult, mediaType)
+            }
 
-                    MediaType.VIDEO -> {
-                        val videoIndexer = VideoIndexer(
-                            imageEmbedder,
-                            context = application,
-                            listener = if(useListener) VideoIndexListener else null,
-                            store = videoEmbedStore,
-                            mediaMetadataRepository = mediaMetadataRepository,
-                            quantize = true,
-                            width = IMAGE_SIZE_X,
-                            height = IMAGE_SIZE_Y,
-                            concurrency=concurrency
-                        )
-                        val items = getUnindexedMedia(application, videoEmbedStore, mediaMetadataRepository, MediaType.VIDEO, allowedVideoDirs)
-                        val videosResult = videoIndexer.index( items)
-                        results[mediaType] = videosResult
-                        onResult?.invoke(videosResult, mediaType)
-                    }
-                }
+            if(videos.isNotEmpty()) {
+                val videoIndexer = VideoIndexer(
+                    imageEmbedder,
+                    context = application,
+                    listener = if (useListener) VideoIndexListener else null,
+                    store = videoEmbedStore,
+                    mediaMetadataRepository = mediaMetadataRepository,
+                    quantize = true,
+                    width = IMAGE_SIZE_X,
+                    height = IMAGE_SIZE_Y,
+                    concurrency = concurrency
+                )
+                val mediaType = MediaType.VIDEO
+                val videosResult = videoIndexer.index(videos)
+                results[mediaType] = videosResult
+                onResult?.invoke(videosResult, mediaType)
             }
 
             try {
