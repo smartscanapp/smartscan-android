@@ -59,7 +59,7 @@ object MediaStoreHelper {
 
     fun getVideoUriFromId(id: Long): Uri = ContentUris.withAppendedId(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, id)
 
-    private fun queryMediaIdDateMap(
+    fun queryMediaIdDateMap(
         context: Context,
         mediaType: MediaType,
         allowedDirs: List<Uri> = emptyList(),
