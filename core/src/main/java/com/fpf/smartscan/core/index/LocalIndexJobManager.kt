@@ -54,7 +54,8 @@ class LocalIndexJobManager(
                             quantize = true,
                             concurrency=concurrency
                         )
-                        val imagesResult = imageIndexer.index(allowedImageDirs)
+                        val items = getUnindexedMedia(application, imageEmbedStore, mediaMetadataRepository, MediaType.IMAGE, allowedImageDirs)
+                        val imagesResult = imageIndexer.index(items)
                         results[mediaType] = imagesResult
                         onResult?.invoke(imagesResult, mediaType)
                     }
@@ -71,7 +72,8 @@ class LocalIndexJobManager(
                             height = IMAGE_SIZE_Y,
                             concurrency=concurrency
                         )
-                        val videosResult = videoIndexer.index( allowedVideoDirs)
+                        val items = getUnindexedMedia(application, videoEmbedStore, mediaMetadataRepository, MediaType.VIDEO, allowedVideoDirs)
+                        val videosResult = videoIndexer.index( items)
                         results[mediaType] = videosResult
                         onResult?.invoke(videosResult, mediaType)
                     }

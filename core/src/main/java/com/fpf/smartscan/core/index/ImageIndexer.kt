@@ -2,12 +2,9 @@ package com.fpf.smartscan.core.index
 
 import android.content.ContentUris
 import android.content.Context
-import android.net.Uri
 import android.provider.MediaStore
 import com.fpf.smartscan.core.data.media.MediaMetadataRepository
 import com.fpf.smartscan.core.media.MediaMetadata
-import com.fpf.smartscan.core.media.MediaStoreHelper
-import com.fpf.smartscan.core.media.MediaType
 import com.fpf.smartscansdk.core.embeddings.Embedding
 import com.fpf.smartscansdk.core.embeddings.StoredEmbedding
 import com.fpf.smartscansdk.core.embeddings.EmbeddingStore
@@ -51,17 +48,8 @@ class ImageIndexer(
         return Pair(item, embedding)
     }
 
-    suspend fun index(allowedDirs: List<Uri> = emptyList()): ProcessorResult{
-        val mediaType = MediaType.IMAGE
-        val idToDateMap = MediaStoreHelper.queryImageIdDateMap(context.applicationContext, allowedDirs)
-        val existingMediaIdsInEmbedStore = store.get().map{it.id}.toSet()
-        val existingMediaIdsFromRoom = mediaMetadataRepository.getIds(mediaType).toSet()
-        val newMediaIds = idToDateMap.keys.filterNot { existingMediaIdsFromRoom.contains(it) && existingMediaIdsInEmbedStore.contains(it) }
-        val newMedia = newMediaIds.mapNotNull{
-            val date = idToDateMap[it]?: return@mapNotNull null
-            MediaMetadata(it, mediaType, date)
-        }
-        mediaMetadataRepository.insert(newMedia)
-        return run(newMedia)
+    suspend fun index(items: List<MediaMetadata>): ProcessorResult{
+        mediaMetadataRepository.insert(items)
+        return run(items)
     }
 }

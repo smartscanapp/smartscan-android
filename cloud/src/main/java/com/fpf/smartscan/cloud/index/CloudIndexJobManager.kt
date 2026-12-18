@@ -3,6 +3,7 @@ package com.fpf.smartscan.cloud.index
 import android.app.Application
 import com.fpf.smartscan.core.data.media.MediaMetadataRepository
 import com.fpf.smartscan.core.errors.AppException
+import com.fpf.smartscan.core.index.getMediaWithoutDescriptions
 import com.fpf.smartscan.core.media.MediaJobManager
 import com.fpf.smartscan.core.media.MediaType
 import com.fpf.smartscansdk.core.embeddings.FileEmbeddingStore
@@ -62,7 +63,8 @@ class CloudIndexJobManager(
                         quantize = true,
                         concurrency=concurrency
                     )
-                    val imageResult = imageIndexer.index(allowedTags = allowedTags, allowedClusters = allowedClusters)
+                    val items = getMediaWithoutDescriptions(mediaType, mediaMetadataRepository, allowedTags=allowedTags, allowedClusters=allowedClusters)
+                    val imageResult = imageIndexer.index(items)
                     results[mediaType] = imageResult
                     onResult?.invoke(imageResult, mediaType)
                 }
