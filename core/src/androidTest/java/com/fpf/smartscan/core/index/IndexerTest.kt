@@ -51,7 +51,6 @@ class IndexerTest {
         val cancelSignal = CompletableDeferred<Unit>()
 
         val indexer = TestIndexer(
-            context = ApplicationProvider.getApplicationContext(),
             store = stores.image,
             batchSize = batchSize,
             onBatchCompleteCallback = { batch ->
@@ -84,12 +83,10 @@ private class TestIndexer(
     private val store: EmbeddingStore,
     private val quantize: Boolean = true,
     private val onBatchCompleteCallback: (List<Pair<MediaMetadata, Embedding>>) -> Unit,
-    context: Context,
     listener: ProcessorListener<MediaMetadata>? = null,
-    memoryOptions: MemoryOptions = MemoryOptions(),
     batchSize: Int = 10
-) : BatchProcessor<MediaMetadata, Pair<MediaMetadata, Embedding>>(context, listener, memoryOptions, batchSize) {
-    override suspend fun onBatchComplete(context:Context, batch: List<Pair<MediaMetadata, Embedding>>) {
+) : BatchProcessor<MediaMetadata, Pair<MediaMetadata, Embedding>>( listener, batchSize=batchSize) {
+    override suspend fun onBatchComplete( batch: List<Pair<MediaMetadata, Embedding>>) {
         val embedsToStore = batch.map {
             StoredEmbedding(it.first.id, it.first.dateAdded, it.second)
         }
@@ -100,7 +97,7 @@ private class TestIndexer(
         }
     }
 
-    override suspend fun onProcess(context: Context, item: MediaMetadata): Pair<MediaMetadata, Embedding> {
+    override suspend fun onProcess( item: MediaMetadata): Pair<MediaMetadata, Embedding> {
         val output = randomEmbedding(quantize, 512)
         val embedding = if (quantize) output.toQInt8Embed() else output.toF32Embed()
         return item to embedding
