@@ -27,10 +27,12 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.onStart
 
 class ConceptsViewModel(
     application: Application,
@@ -52,6 +54,13 @@ class ConceptsViewModel(
 
     val concepts: StateFlow<List<Concept>> = conceptManager.allConceptsFlow
             .onEach { concepts -> _state.update { it.copy(totalConcepts = concepts.size) } }
+            .onStart {
+                _state.update { it.copy(loadingConcepts = true) }
+
+            }
+            .onCompletion {
+                _state.update { it.copy(loadingConcepts = false) }
+            }
             .flowOn(Dispatchers.IO)
             .stateIn(
                 scope = viewModelScope,

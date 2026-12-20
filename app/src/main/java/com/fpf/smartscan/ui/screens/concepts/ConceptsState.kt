@@ -10,6 +10,7 @@ data class ConceptsState(
     val showAllConcepts: Boolean = false,
     val loading: Boolean = false,
     val conceptToView: Concept? = null,
+    val loadingConcepts: Boolean = false,
     val totalConcepts: Int = 0,
     val totalCollections: Int = 0,
     val collectionsSelection: SelectionState<MediaCollection> = SelectionState(),

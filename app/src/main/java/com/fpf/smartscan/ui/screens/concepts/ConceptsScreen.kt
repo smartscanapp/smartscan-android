@@ -258,7 +258,7 @@ fun ConceptsScreen(
                 }
             )
             EmptyConceptsScreen(
-                isVisible = !isConceptsVisible,
+                isVisible = !isConceptsVisible && !state.loadingConcepts,
                 isMainScanRequired = isMainScanRequired,
             )
         }
