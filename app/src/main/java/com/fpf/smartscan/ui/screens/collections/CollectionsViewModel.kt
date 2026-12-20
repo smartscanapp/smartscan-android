@@ -20,10 +20,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.onCompletion
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -54,7 +53,7 @@ class CollectionsViewModel(
         .onStart {
             _state.update { it.copy(clusterLoading = true) }
         }
-        .onCompletion {
+        .onEach {
             _state.update { it.copy(clusterLoading = false) }
         }
         .flowOn(Dispatchers.IO)
@@ -76,7 +75,7 @@ class CollectionsViewModel(
         .onStart {
             _state.update { it.copy(tagLoading = true) }
         }
-        .onCompletion {
+        .onEach {
             _state.update { it.copy(tagLoading = false) }
         }
         .flowOn(Dispatchers.IO)
