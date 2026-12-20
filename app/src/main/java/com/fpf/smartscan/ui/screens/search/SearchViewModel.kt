@@ -303,6 +303,9 @@ class SearchViewModel(
     private fun viewResult(item: MediaItem){
         if(!canOpenUri(getApplication(), item.uri)){
             _state.update { currentState -> currentState.copy(resultIds = currentState.resultIds?.filter{it != item.id}?.toSet()) }
+            viewModelScope.launch {
+                _event.emit(SearchEvent(SearchEventType.REMOVED_NON_EXISTENT_RESULT, success = true, message = "Media not found"))
+            }
             return
         }
         _state.update{it.copy(resultToView = item)}

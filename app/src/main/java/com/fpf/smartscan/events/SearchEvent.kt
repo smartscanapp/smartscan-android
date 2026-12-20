@@ -2,7 +2,10 @@ package com.fpf.smartscan.events
 
 
 enum class SearchEventType {
-    TAG, TEXT_QUERY, IMAGE_QUERY
+    TAG,
+    TEXT_QUERY,
+    IMAGE_QUERY,
+    REMOVED_NON_EXISTENT_RESULT
 }
 
 data class SearchEvent (

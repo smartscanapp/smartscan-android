@@ -305,12 +305,12 @@ fun SearchScreen(
 
     LaunchedEffect(Unit) {
         searchViewModel.event.collect { event ->
+            event.message?.let { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() }
+
             when (event.type) {
-                SearchEventType.TAG -> {
-                    event.message?.let { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() }
-                }
                 SearchEventType.IMAGE_QUERY,
                 SearchEventType.TEXT_QUERY -> searchViewModel.handleQueryEvent(event)
+                else -> {}
             }
         }
     }
