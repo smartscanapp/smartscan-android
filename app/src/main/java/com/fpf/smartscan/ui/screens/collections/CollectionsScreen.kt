@@ -105,7 +105,7 @@ fun CollectionsScreen(
     val isActionBarVisible = state.selection.isSelecting && state.selection.selectedCount > 0
 
     val actionBarActions: List<ActionConfig> = listOf(
-        ActionConfig(label = stringResource(R.string.merge_action), { isMergingCollections = true }, enabled = !state.loading, icon = Icons.Filled.Merge),
+        ActionConfig(label = stringResource(R.string.merge_action), { isMergingCollections = true }, icon = Icons.Filled.Merge),
         ActionConfig( label = stringResource(R.string.rename_action), { isRenamingCollection = true }, enabled = state.selection.selectedItems.size == 1, icon = Icons.Filled.DriveFileRenameOutline),
         ActionConfig(label = stringResource(R.string.delete_action), { isDeletingCollection = true }, enabled = isTagCollection, icon = Icons.Filled.Delete)
     )
@@ -330,7 +330,7 @@ fun CollectionsScreen(
                     )
                 },
                 placeholder = {
-                    EmptyCollectionScreen(isVisible = !isCollectionVisible, isMainScanRequired =isMainScanRequired, collectionType = state.collectionType )
+                    EmptyCollectionScreen(isVisible = !isCollectionVisible && !state.loading, isMainScanRequired =isMainScanRequired, collectionType = state.collectionType )
                 }
             )
         }

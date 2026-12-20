@@ -50,6 +50,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import androidx.paging.LoadState
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.fpf.smartscan.R
 import com.fpf.smartscan.events.CollectionItemEventType
@@ -108,6 +109,8 @@ fun CollectionItemsScreen(
         CollectionType.TAG -> tagCollectionItems
         CollectionType.CLUSTER -> clusterCollectionItems
     }
+    val isEmpty = items.loadState.refresh is LoadState.NotLoading && items.itemCount == 0
+
     val pickerCollections = when(collection.type){
         CollectionType.TAG -> tagCollections
         CollectionType.CLUSTER -> clusterCollections
@@ -323,7 +326,7 @@ fun CollectionItemsScreen(
               items = items,
               numGridColumns = appSettings.resultsPerRow,
               key = {it.id},
-              isVisible = items.itemCount > 0,
+              isVisible = !isEmpty,
               onOffsetChange = { offset = it },
               maxCollapsePx = maxCollapsablePx,
               itemContent = { item ->
@@ -347,7 +350,7 @@ fun CollectionItemsScreen(
                   )
               },
                placeholder = {
-                   EmptyItemsScreen(isVisible = items.itemCount == 0)
+                   EmptyItemsScreen(isVisible = isEmpty)
                }
           )
         }
