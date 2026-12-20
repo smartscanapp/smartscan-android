@@ -138,10 +138,9 @@ class MainViewModel(
             if(storedVersion == null) setVersion()
 
             // Backfill
-            if(!hasCompletedInitialDedupe && (imageEmbedStore.exists)){
+            if(!hasCompletedInitialDedupe && imageEmbedStore.exists){
                 runInitialDedupeWorker()
             }
-
             onAppReady()
         }
     }
