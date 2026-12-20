@@ -6,6 +6,8 @@ import com.fpf.smartscansdk.core.embeddings.dot
 import com.fpf.smartscansdk.core.embeddings.toF32
 
 fun dedupe(candidateEmbeds: List<StoredEmbedding>, threshold: Float, nonDuplicateEmbeds: List<StoredEmbedding>, topK: Int = 5): List<Long>{
+    if(candidateEmbeds.isEmpty()) return emptyList()
+
     val duplicateIds = mutableListOf<Long>()
     val hnswIdToEmbedsMap = mutableMapOf<Int, StoredEmbedding>()
     val hnswIndex = HnswIndex(dim = candidateEmbeds[0].embedding.size)
