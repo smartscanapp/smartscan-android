@@ -16,11 +16,13 @@
 
 
     <!-- Notifications -->
-    <string name="index_channel_name">Scan notifications</string>
-    <string name="concept_reminders_channel_name">Concept reminder notifications</string>
+    <string name="index_channel_name">Media scanning</string>
+    <string name="concept_reminders_channel_name">Concept reminders</string>
     <string name="concept_reminders_channel_description">Notifications for concept reminders</string>
     <string name="index_channel_description">Notifications for scan updates</string>
-    <string name="service_index_channel_name">Index foreground service notification</string>
+    <string name="service_index_channel_name">Index service</string>
+    <string name="service_dedupe_channel_name">Image de-duplication </string>
+    <string name="notif_title_dedupe_service">Finding duplicate images</string>
     <string name="notif_title_media_index_service">Scanning media</string>
     <string name="notif_content_media_index_service">Scan in progress, this can take a few minutes.</string>
     <string name="notif_title_index_error_service">%1$s scan error</string>

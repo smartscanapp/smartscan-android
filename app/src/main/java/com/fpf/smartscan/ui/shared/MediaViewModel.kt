@@ -50,9 +50,6 @@ class MediaViewModel(
         }
     }
     fun updateDescription(updatedMedia: MediaItem) = mediaJobManager.updateDescription(updatedMedia)
-
-    fun findAndMarkDuplicates(mediaType: MediaType) = mediaJobManager.findAndMarkDuplicates(mediaType)
-
     fun viewCollection(collectionId: Long, type: CollectionType, onViewCollection: (MediaCollection) -> Unit){
         viewModelScope.launch(Dispatchers.IO) {
             val collection = when (type) {

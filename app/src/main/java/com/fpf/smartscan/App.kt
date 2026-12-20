@@ -98,6 +98,12 @@ class App : Application() {
             NotificationManager.IMPORTANCE_LOW
         )
 
+        val dedupeServiceChannel = NotificationChannel(
+            NotificationChannels.DEDUPE_SERVICE,
+            getString(R.string.service_dedupe_channel_name),
+            NotificationManager.IMPORTANCE_LOW
+        )
+
         val conceptRemindersChannel = NotificationChannel(
             NotificationChannels.CONCEPT_REMINDERS,
             getString(R.string.concept_reminders_channel_name),
@@ -107,12 +113,8 @@ class App : Application() {
         }
 
         notificationManager.createNotificationChannels(
-            listOf(indexChannel, indexServiceChannel, conceptRemindersChannel)
+            listOf(indexChannel, indexServiceChannel, conceptRemindersChannel, dedupeServiceChannel)
         )
-
-        // Delete old channels.
-        notificationManager.deleteNotificationChannel(NotificationChannels.OLD_INDEX)
-        notificationManager.deleteNotificationChannel(NotificationChannels.OLD_BACKGROUND)
     }
 
 }

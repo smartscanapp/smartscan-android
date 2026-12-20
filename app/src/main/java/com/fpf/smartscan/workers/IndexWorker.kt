@@ -22,7 +22,9 @@ import com.fpf.smartscan.core.cluster.ClusterManager
 import com.fpf.smartscan.core.concepts.getAllowedClusters
 import com.fpf.smartscan.core.concepts.getAllowedTags
 import com.fpf.smartscan.core.index.LocalIndexJobManager
+import com.fpf.smartscan.core.index.getUnindexedMedia
 import com.fpf.smartscan.core.media.MediaJobManager
+import com.fpf.smartscan.core.media.MediaMetadata
 import com.fpf.smartscan.core.media.MediaType
 import com.fpf.smartscan.core.models.ModelRepository
 import com.fpf.smartscan.core.storage.EncryptedStorage
@@ -99,7 +101,8 @@ class IndexWorker(context: Context, workerParams: WorkerParameters) :
             videoEmbedStore = videoEmbedStore,
             mediaMetadataRepository = mediaMetadataRepository,
             clusterManager=clusterManager,
-            useListener = false
+            useListener = false  // Note: may change to avoid silent errors if necessary
+
         )
     }
 
@@ -110,23 +113,43 @@ class IndexWorker(context: Context, workerParams: WorkerParameters) :
                 return@withContext Result.success()
             }
 
-            val mediaTypes = mutableListOf<MediaType>()
-            // Prevents doing full indexes by checking if embedding stores already exist. That responsibility should be left to the foreground service
-            // No listener used (may change to avoid silent errors)
-            if(imageEmbedStore.exists){
-                mediaTypes.add((MediaType.IMAGE))
-            }
-            if(videoEmbedStore.exists){
-                mediaTypes.add((MediaType.VIDEO))
-            }
-
+            val images = mutableListOf<MediaMetadata>()
+            val videos = mutableListOf<MediaMetadata>()
             val appSettings = loadSettings(sharedPrefs)
             val allowedImageDirs = appSettings.searchableImageDirectories.map{it.toUri()}
             val allowedVideoDirs = appSettings.searchableVideoDirectories.map{it.toUri()}
-            val results = localIndexJobManager.run(mediaTypes, allowedImageDirs=allowedImageDirs, allowedVideoDirs=allowedVideoDirs)
+
+            // Prevents doing full indexes by checking if embedding stores already exist.
+            // That responsibility should be left to the foreground service
+            if(imageEmbedStore.exists){
+                images.addAll(
+                    getUnindexedMedia(
+                        applicationContext,
+                        imageEmbedStore,
+                        mediaMetadataRepository,
+                        MediaType.IMAGE,
+                        allowedImageDirs
+                    )
+                )
+            }
+            if(videoEmbedStore.exists){
+                videos.addAll(
+                    getUnindexedMedia(
+                        applicationContext,
+                        videoEmbedStore,
+                        mediaMetadataRepository,
+                        MediaType.VIDEO,
+                        allowedVideoDirs
+                    )
+                )
+            }
+
+            val results = localIndexJobManager.run(images=images, videos=videos)
             val imageResult = results[MediaType.IMAGE]
             imageResult?.let{
-                if(it.totalProcessed > 0) mediaJobManager.findAndMarkDuplicates(MediaType.IMAGE)
+                if(it.totalProcessed > 0) {
+                    DedupeWorker.run(applicationContext,images.map{ img -> img.id })
+                }
             }
 
             val allowedTags= getAllowedTags(sharedPrefs, PrefsKeys.ALLOWED_TAG_COLLECTIONS)

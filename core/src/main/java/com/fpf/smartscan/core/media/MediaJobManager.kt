@@ -1,21 +1,17 @@
 package com.fpf.smartscan.core.media
 
-import android.util.Log
 import com.fpf.smartscan.core.concepts.ConceptManager
 import com.fpf.smartscan.core.data.mappers.toMetadata
 import com.fpf.smartscan.core.data.media.MediaMetadataRepository
 import com.fpf.smartscan.core.jobs.MediaProcessingJob
 import com.fpf.smartscan.core.jobs.Queue
 import com.fpf.smartscan.core.models.ModelRepository
-import com.fpf.smartscansdk.core.embeddings.Embedding
 import com.fpf.smartscansdk.core.embeddings.FileEmbeddingStore
 import com.fpf.smartscansdk.core.embeddings.StoredEmbedding
-import com.fpf.smartscansdk.core.embeddings.dot
 import com.fpf.smartscansdk.core.embeddings.toQInt8Embed
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 class MediaJobManager(
@@ -30,10 +26,9 @@ class MediaJobManager(
 
     companion object {
         private const val TAG = "MediaJobManager"
-        private const val DEDUPE_THRESHOLD = 0.985f
     }
-    private val textEmbedder by lazy { modelRepository.getMiniLmTextEmbedder() }
 
+    private val textEmbedder by lazy { modelRepository.getMiniLmTextEmbedder() }
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     private val queue = Queue<MediaProcessingJob>(
@@ -82,39 +77,6 @@ class MediaJobManager(
         conceptManager.updateConceptLinks(updatedEmbed, updatedMedia.type)
     }
 
-
-    fun findAndMarkDuplicates(mediaType: MediaType){
-        scope.launch {
-            val nonDuplicateEmbeds = mutableListOf<Embedding>()
-            val duplicateIds = mutableListOf<Long>()
-            val store = getVlmEmbedStore(mediaType)
-            val storedEmbeds = store.get().sortedBy { it.date }
-
-            for (storedEmbed in storedEmbeds) {
-                var isDuplicate = false
-                for (emb in nonDuplicateEmbeds) {
-                    val sim = when (emb) {
-                        is Embedding.F32 -> (storedEmbed.embedding as Embedding.F32).vector dot emb.vector
-                        is Embedding.QInt8 -> (storedEmbed.embedding as Embedding.QInt8).vector dot emb.vector
-                    }
-                    if (sim >= DEDUPE_THRESHOLD) {
-                        isDuplicate = true
-                        break
-                    }
-                }
-                if (isDuplicate) {
-                    duplicateIds.add(storedEmbed.id)
-                } else {
-                    nonDuplicateEmbeds.add(storedEmbed.embedding)
-                }
-            }
-
-            if (duplicateIds.isNotEmpty()) {
-                mediaMetadataRepository.markDuplicates(duplicateIds, mediaType)
-            }
-        }
-    }
-
     private suspend fun createAndUpdateDescriptionEmbed(updatedMedia: MediaItem): StoredEmbedding? {
         if (!textEmbedder.isInitialized()) textEmbedder.initialize()
         val mediaConceptEmbedStore = conceptManager.getMediaConceptEmbedStore(updatedMedia.type)
@@ -141,10 +103,5 @@ class MediaJobManager(
     private fun getEmbedStores(mediaType: MediaType) = when(mediaType){
         MediaType.IMAGE -> listOf(imageEmbedStore, imageConceptEmbedStore)
         MediaType.VIDEO -> listOf(videoEmbedStore, videoConceptEmbedStore)
-    }
-
-    private fun getVlmEmbedStore(mediaType: MediaType) = when(mediaType){
-        MediaType.IMAGE -> imageEmbedStore
-        MediaType.VIDEO -> videoEmbedStore
     }
 }

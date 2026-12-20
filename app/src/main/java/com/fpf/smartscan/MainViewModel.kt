@@ -1,18 +1,14 @@
 package com.fpf.smartscan
 
 import android.app.Application
-import android.content.Context
 import android.content.SharedPreferences
-import android.util.Log
 import androidx.core.content.edit
 import androidx.core.net.toUri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.application
 import androidx.lifecycle.viewModelScope
 import com.fpf.smartscan.cloud.index.CloudImageIndexListener
-import com.fpf.smartscan.core.embeds.EmbeddingStoresFiles
 import com.fpf.smartscan.constants.PrefsKeys
-import com.fpf.smartscan.constants.PrefsNames
 import com.fpf.smartscan.core.cluster.ClusterManager
 import com.fpf.smartscan.core.data.DataSyncHelper
 import com.fpf.smartscan.core.models.ModelRepository
@@ -28,6 +24,7 @@ import com.fpf.smartscan.settings.loadSettings
 import com.fpf.smartscan.ui.permissions.StorageAccess
 import com.fpf.smartscan.ui.permissions.getStorageAccess
 import com.fpf.smartscan.workers.ConceptsReminderWorker
+import com.fpf.smartscan.workers.DedupeWorker
 import com.fpf.smartscan.workers.IndexWorker
 import com.fpf.smartscan.workers.isWorkScheduled
 import com.fpf.smartscansdk.core.embeddings.FileEmbeddingStore
@@ -88,7 +85,7 @@ class MainViewModel(
         get() = sharedPrefs.getString(PrefsKeys.UPDATES, null)
 
     val hasCompletedInitialDedupe: Boolean
-        get() = sharedPrefs.getBoolean(PrefsKeys.HAS_COMPLETED_INITIAL_DEDUPE, false)
+        get() = sharedPrefs.getBoolean(PrefsKeys.HAS_COMPLETED_INITIAL_DEDUPE_V2, false)
 
     private val _isUpdatePopUpVisible = MutableStateFlow(storedVersion != versionName && storedVersion != null)
     val  isUpdatePopUpVisible: StateFlow<Boolean> = _isUpdatePopUpVisible
@@ -140,6 +137,10 @@ class MainViewModel(
 
             if(storedVersion == null) setVersion()
 
+            // Backfill
+            if(!hasCompletedInitialDedupe && imageEmbedStore.exists){
+                runInitialDedupeWorker()
+            }
             onAppReady()
         }
     }
@@ -193,11 +194,6 @@ class MainViewModel(
         resetCloudIndexingState(mediaType)
         _runningMediaTypes.update { it - mediaType}
     }
-
-    fun onInitialDedupeComplete(){
-        sharedPrefs.edit { putBoolean(PrefsKeys.HAS_COMPLETED_INITIAL_DEDUPE, true) }
-    }
-
     fun cancelIndexing(){
         stopIndexing(application)
         _runningMediaTypes.update { emptySet()}
@@ -217,6 +213,10 @@ class MainViewModel(
         }
     }
 
+    private fun runInitialDedupeWorker(){
+        DedupeWorker.run(application, null)
+        sharedPrefs.edit { putBoolean(PrefsKeys.HAS_COMPLETED_INITIAL_DEDUPE_V2, true) }
+    }
     private fun scheduleIndexWorker(){
         if (!imageEmbedStore.exists && !videoEmbedStore.exists) return
         IndexWorker.scheduleWorker(getApplication(), Pair(1L, TimeUnit.DAYS), Pair(1L, TimeUnit.DAYS))
