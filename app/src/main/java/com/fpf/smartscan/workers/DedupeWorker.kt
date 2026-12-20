@@ -2,6 +2,7 @@ package com.fpf.smartscan.workers
 
 import com.fpf.smartscan.R
 import android.content.Context
+import android.content.pm.ServiceInfo
 import android.util.Log
 import androidx.work.*
 import com.fpf.smartscan.core.data.media.MediaMetadataRepository
@@ -119,7 +120,8 @@ class DedupeWorker(context: Context, workerParams: WorkerParameters) :
 
         return ForegroundInfo(
             SERVICE_NOTIFICATION_ID,
-            notification
+            notification,
+            ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
         )
     }
 
