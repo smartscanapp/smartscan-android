@@ -45,6 +45,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import androidx.paging.LoadState
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.fpf.smartscan.R
 import com.fpf.smartscan.core.media.MediaItem
@@ -78,6 +79,7 @@ fun BinScreen(
     val state by viewModel.state.collectAsState()
     val appSettings by appSettings.collectAsState()
     val items = viewModel.trashedItems.collectAsLazyPagingItems()
+    val isEmpty = items.loadState.refresh is LoadState.NotLoading && items.itemCount == 0
 
     // actions
     var showMenu by remember { mutableStateOf(false) }
@@ -219,7 +221,7 @@ fun BinScreen(
                 items = items,
                 numGridColumns = appSettings.resultsPerRow,
                 key =  { it.id },
-                isVisible = items.itemCount > 0,
+                isVisible = !isEmpty,
                 onOffsetChange = { offset = it },
                 maxCollapsePx = maxCollapsablePx,
                 itemContent = { item ->
@@ -244,7 +246,7 @@ fun BinScreen(
                 },
                 placeholder = {
                     EmptyItemsScreen(
-                    isVisible = items.itemCount == 0,
+                    isVisible = isEmpty,
                     description = stringResource(R.string.bin_description)
                 )}
             )

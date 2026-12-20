@@ -23,6 +23,8 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onCompletion
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -47,12 +49,18 @@ class CollectionsViewModel(
         if(collectionType == CollectionType.CLUSTER){
             _state.update { it.copy(totalCollections = collections.size) }
         }
-        val filterCollections = if (showAllCollections) collections else collections.take(TOP_N)
-        filterCollections
-    }.flowOn(Dispatchers.IO)
+        if (showAllCollections) collections else collections.take(TOP_N)
+    }
+        .onStart {
+            _state.update { it.copy(clusterLoading = true) }
+        }
+        .onCompletion {
+            _state.update { it.copy(clusterLoading = false) }
+        }
+        .flowOn(Dispatchers.IO)
         .stateIn(
             scope = viewModelScope,
-            started = SharingStarted.Lazily,
+            started = SharingStarted.Eagerly,
             initialValue = emptyList()
         )
 
@@ -63,12 +71,18 @@ class CollectionsViewModel(
         if(collectionType == CollectionType.TAG){
             _state.update { it.copy(totalCollections = collections.size) }
         }
-        val filteredCollections = if (showAllCollections) collections else collections.take(TOP_N)
-        filteredCollections
-    }.flowOn(Dispatchers.IO)
+        if (showAllCollections) collections else collections.take(TOP_N)
+    }
+        .onStart {
+            _state.update { it.copy(tagLoading = true) }
+        }
+        .onCompletion {
+            _state.update { it.copy(tagLoading = false) }
+        }
+        .flowOn(Dispatchers.IO)
         .stateIn(
             scope = viewModelScope,
-            started = SharingStarted.Eagerly,
+            started = SharingStarted.Lazily,
             initialValue = emptyList()
         )
 
@@ -133,8 +147,6 @@ class CollectionsViewModel(
     }
 
     private fun mergeCollections(primaryCollectionName: String, isNewMergedLabel: Boolean){
-        _state.update { it.copy(loading = true) }
-
         viewModelScope.launch (Dispatchers.IO) {
             try {
                 val selectedCollections = getSelectedCollections()
@@ -168,8 +180,6 @@ class CollectionsViewModel(
                 val message = "Error merging collections"
                 Log.e(TAG, "$message: ${e.message}")
                 _event.emit(CollectionEvent(CollectionEventType.MERGE, success = false, message = message))
-            }finally {
-                _state.update { it.copy(loading = false) }
             }
         }
     }
