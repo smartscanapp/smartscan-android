@@ -15,6 +15,14 @@ suspend fun isWorkScheduled(context: Context, workName: String): Boolean {
     }
 }
 
+suspend fun isWorkRunning(context: Context, workName: String): Boolean {
+    return withContext(Dispatchers.IO) {
+        val workManager = WorkManager.getInstance(context)
+        val workInfoList = workManager.getWorkInfosForUniqueWork(workName).get()
+        workInfoList.any { it.state == WorkInfo.State.RUNNING }
+    }
+}
+
 fun cancelWorker(context: Context, uniqueWorkName: String?, tag: String?){
     val workManager = WorkManager.getInstance(context.applicationContext)
     uniqueWorkName?.let{workManager.cancelUniqueWork(it)}

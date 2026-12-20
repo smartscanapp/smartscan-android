@@ -3,8 +3,8 @@ package com.fpf.smartscan.cloud.index
 import android.app.Application
 import com.fpf.smartscan.core.data.media.MediaMetadataRepository
 import com.fpf.smartscan.core.errors.AppException
-import com.fpf.smartscan.core.index.getMediaWithoutDescriptions
 import com.fpf.smartscan.core.media.MediaJobManager
+import com.fpf.smartscan.core.media.MediaMetadata
 import com.fpf.smartscan.core.media.MediaType
 import com.fpf.smartscansdk.core.embeddings.FileEmbeddingStore
 import com.fpf.smartscansdk.core.embeddings.TextEmbeddingProvider
@@ -20,6 +20,8 @@ class CloudIndexJobManager(
     private val imageConceptsEmbedStore: FileEmbeddingStore,
     private val mediaMetadataRepository: MediaMetadataRepository,
     private val mediaJobManager: MediaJobManager,
+    private val openaiApiKey: String?,
+    private val modelName: String = "gpt-5.4-mini",
     private val useListener: Boolean = true
 ) {
     companion object {
@@ -28,17 +30,16 @@ class CloudIndexJobManager(
 
     // TextEmbedder used here is not closed because it's a singleton as model is required throughout app.
     suspend fun run(
-        mediaTypes: List<MediaType>,
-        apiKey: String?,
-        allowedTags: List<Long> = emptyList(),
-        allowedClusters: List<Long> = emptyList(),
+        images: List<MediaMetadata>,
         onResult: (suspend (ProcessorResult, MediaType) -> Unit )? = null
     ): Map<MediaType, ProcessorResult>{
 
+        if (openaiApiKey.isNullOrBlank()) throw AppException.MissingApiKey()
+
         val openaiClient = OpenaiClient(
-            apiKey = apiKey ?: throw AppException.MissingApiKey(),
+            apiKey = openaiApiKey,
             config = LLMProviderConfig(
-                model = "gpt-5.4-mini",
+                model = modelName,
                 systemPrompt = DEFAULT_SYSTEM_PROMPT,
                 maxTokens = 500
             )
@@ -49,28 +50,23 @@ class CloudIndexJobManager(
         val concurrency = Concurrency.Dynamic{
             concurrencyController.calculateConcurrency()
         }
-        mediaTypes.forEach { mediaType ->
-            when (mediaType) {
-                MediaType.IMAGE -> {
-                    val imageIndexer = CloudImageIndexer(
-                        context = application,
-                        openaiClient = openaiClient,
-                        embedder=textEmbedder,
-                        listener = if(useListener) CloudImageIndexListener else null,
-                        store = imageConceptsEmbedStore,
-                        mediaMetadataRepository = mediaMetadataRepository,
-                        mediaJobManager=mediaJobManager,
-                        quantize = true,
-                        concurrency=concurrency
-                    )
-                    val items = getMediaWithoutDescriptions(mediaType, mediaMetadataRepository, allowedTags=allowedTags, allowedClusters=allowedClusters)
-                    val imageResult = imageIndexer.index(items)
-                    results[mediaType] = imageResult
-                    onResult?.invoke(imageResult, mediaType)
-                }
 
-                MediaType.VIDEO -> {/* TODO */ }
-            }
+        if(images.isNotEmpty()){
+            val imageIndexer = CloudImageIndexer(
+                context = application,
+                openaiClient = openaiClient,
+                embedder=textEmbedder,
+                listener = if(useListener) CloudImageIndexListener else null,
+                store = imageConceptsEmbedStore,
+                mediaMetadataRepository = mediaMetadataRepository,
+                mediaJobManager=mediaJobManager,
+                quantize = true,
+                concurrency=concurrency
+            )
+            val mediaType = MediaType.IMAGE
+            val imageResult = imageIndexer.index(images)
+            results[mediaType] = imageResult
+            onResult?.invoke(imageResult, mediaType)
         }
         return results
     }

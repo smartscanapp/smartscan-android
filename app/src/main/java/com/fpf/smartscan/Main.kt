@@ -365,7 +365,7 @@ fun Main(
             requiredMediaTypeToIndex = null
         },
         onConfirm = {
-            mainViewModel.refreshMediaIndex(it)
+            mainViewModel.index(it)
             showFirstScanModal = false
             requiredMediaTypeToIndex = null
         },
@@ -390,7 +390,7 @@ fun Main(
             showRefreshScanModel = false
         },
         onConfirm = {
-            mainViewModel.refreshMediaIndex(it)
+            mainViewModel.index(it)
             showRefreshScanModel = false
         },
         title = stringResource(R.string.scan_action),
@@ -403,7 +403,7 @@ fun Main(
             showScanAndRebuildModal = false
         },
         onConfirm = {
-            mainViewModel.rebuildMediaIndex(it)
+            mainViewModel.indexRebuild(it)
             showScanAndRebuildModal = false
         },
         title = stringResource(R.string.scan_rebuild_action),
