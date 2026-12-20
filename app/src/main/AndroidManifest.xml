@@ -28,12 +28,8 @@
         android:supportsRtl="true"
         tools:targetApi="33">
         <service
-            android:name="com.fpf.smartscan.services.IndexService"
-            android:exported="false"
-            android:foregroundServiceType="mediaProcessing"/>
-        <service
             android:name="androidx.work.impl.foreground.SystemForegroundService"
-            android:foregroundServiceType="dataSync"
+            android:foregroundServiceType="dataSync|mediaProcessing"
             tools:node="merge" />
         <receiver
             android:name="com.fpf.smartscan.receivers.ConceptReminderReceiver"

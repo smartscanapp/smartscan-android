@@ -16,16 +16,14 @@ import com.fpf.smartscan.core.data.media.MediaMetadataRepository
 import com.fpf.smartscan.core.index.ImageIndexListener
 import com.fpf.smartscan.core.index.IndexJobType
 import com.fpf.smartscan.core.index.VideoIndexListener
-import com.fpf.smartscan.services.rebuildIndex
-import com.fpf.smartscan.services.refreshIndex
 import com.fpf.smartscan.core.media.MediaType
-import com.fpf.smartscan.services.stopIndexing
 import com.fpf.smartscan.settings.loadSettings
 import com.fpf.smartscan.ui.permissions.StorageAccess
 import com.fpf.smartscan.ui.permissions.getStorageAccess
 import com.fpf.smartscan.workers.ConceptsReminderWorker
 import com.fpf.smartscan.workers.DedupeWorker
 import com.fpf.smartscan.workers.IndexWorker
+import com.fpf.smartscan.workers.cancelWorker
 import com.fpf.smartscan.workers.isWorkScheduled
 import com.fpf.smartscansdk.core.embeddings.FileEmbeddingStore
 import com.fpf.smartscansdk.ml.models.ModelName
@@ -35,7 +33,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.io.File
 import java.util.concurrent.TimeUnit
 
 class MainViewModel(
@@ -128,7 +125,9 @@ class MainViewModel(
                 sharedPrefs.edit { putBoolean(PrefsKeys.HAS_SYNCED_CLUSTERS, true) }
             }
 
-            if(!isWorkScheduled(context = application, workName = IndexWorker.TAG)) scheduleIndexWorker()
+            if(!isWorkScheduled(application,  IndexWorker.PERIODIC_WORKER_NAME)) {
+                scheduleIndexWorker()
+            }
             //TODO: test more before release
 //            if(!isWorkScheduled(context = application, workName = ConceptsReminderWorker.TAG)) scheduleConceptsReminderWorker()
 
@@ -145,15 +144,15 @@ class MainViewModel(
         }
     }
 
-    fun refreshMediaIndex(mediaTypes: List<MediaType>){
+    fun index(mediaTypes: List<MediaType>){
         val storageAccess = getStorageAccess(getApplication())
         if (storageAccess != StorageAccess.Denied) {
             _runningMediaTypes.update { mediaTypes.toSet()}
-            refreshIndex(getApplication(), mediaTypes)
+            IndexWorker.index(getApplication(), mediaTypes, IndexJobType.LOCAL)
         }
     }
 
-    fun rebuildMediaIndex(mediaTypes: List<MediaType>){
+    fun indexRebuild(mediaTypes: List<MediaType>){
         val storageAccess = getStorageAccess(getApplication())
         if (storageAccess != StorageAccess.Denied) {
             val mediaTypeToEmbedStore = mediaTypes.map{
@@ -164,7 +163,7 @@ class MainViewModel(
             }
             viewModelScope.launch {
                 _runningMediaTypes.update { mediaTypes.toSet()}
-                rebuildIndex(getApplication(), mediaTypeToEmbedStore, clusterManager)
+                IndexWorker.rebuildIndex(getApplication(), mediaTypeToEmbedStore, clusterManager)
             }
         }
     }
@@ -173,7 +172,7 @@ class MainViewModel(
         val storageAccess = getStorageAccess(getApplication())
         if (storageAccess != StorageAccess.Denied) {
             _runningMediaTypes.update { mediaTypes.toSet()}
-            refreshIndex(getApplication(), mediaTypes, IndexJobType.CLOUD)
+            IndexWorker.index(getApplication(), mediaTypes, IndexJobType.CLOUD)
         }
     }
 
@@ -195,7 +194,7 @@ class MainViewModel(
         _runningMediaTypes.update { it - mediaType}
     }
     fun cancelIndexing(){
-        stopIndexing(application)
+        cancelWorker(application, IndexWorker.ONE_TIME_WORKER_NAME, null)
         _runningMediaTypes.update { emptySet()}
     }
 
@@ -219,7 +218,7 @@ class MainViewModel(
     }
     private fun scheduleIndexWorker(){
         if (!imageEmbedStore.exists && !videoEmbedStore.exists) return
-        IndexWorker.scheduleWorker(getApplication(), Pair(1L, TimeUnit.DAYS), Pair(1L, TimeUnit.DAYS))
+        IndexWorker.schedule(getApplication(), Pair(1L, TimeUnit.DAYS), Pair(1L, TimeUnit.DAYS))
     }
     private fun scheduleConceptsReminderWorker(){
         ConceptsReminderWorker.scheduleWorker(getApplication(), Pair(7L, TimeUnit.DAYS))
