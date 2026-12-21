@@ -6,9 +6,11 @@ import android.net.Uri
 import android.os.Environment
 import android.provider.DocumentsContract
 import android.provider.MediaStore
+import android.util.Log
 import java.io.File
 
 object MediaStoreHelper {
+    private const val TAG = "MediaStoreHelper"
     private data class MediaSpec(
         val collection: Uri,
         val idColumn: String,
@@ -45,10 +47,22 @@ object MediaStoreHelper {
         endDate: Long? = null
     ): List<Long> = queryImageIdDateMap(context, allowedDirs, startDate, endDate).keys.toList()
 
-    fun getImageToDateMap(context: Context, ids: List<Long>): Map<Long, Long> = getMediaToDateMap(context, MediaType.IMAGE, ids)
-
-    fun getVideoToDateMap(context: Context, ids: List<Long>): Map<Long, Long> = getMediaToDateMap(context, MediaType.VIDEO, ids)
-
+    fun getReadablePath(context: Context, uri: Uri): String? {
+        try {
+            val projection = arrayOf(
+                MediaStore.MediaColumns.RELATIVE_PATH,
+                MediaStore.MediaColumns.DISPLAY_NAME
+            )
+            val c = context.contentResolver.query(uri, projection, null, null, null)!!
+            c.use {
+                it.moveToFirst()
+                return "${it.getString(0)}${it.getString(1)}"
+            }
+        }catch (e: Exception){
+            Log.d(TAG, "Error in getReadablePath", e)
+            return null
+        }
+    }
 
     fun mediaIdToUri(id: Long, mediaType: MediaType): Uri = when (mediaType) {
             MediaType.IMAGE -> getImageUriFromId(id)
@@ -83,9 +97,7 @@ object MediaStoreHelper {
         if (allowedDirs.isNotEmpty()) {
             for (uri in allowedDirs) {
                 try {
-                    if (DocumentsContract.isTreeUri(uri) ||
-                        uri.authority == "com.android.externalstorage.documents"
-                    ) {
+                    if (DocumentsContract.isTreeUri(uri) || uri.authority == "com.android.externalstorage.documents") {
                         val docId = DocumentsContract.getTreeDocumentId(uri)
                         val afterColon = docId.substringAfter(':', "")
                         if (afterColon.isNotEmpty()) {
@@ -115,7 +127,8 @@ object MediaStoreHelper {
                         dirParts.add("${spec.relativePathColumn} LIKE ?")
                         selectionArgs.add("%$folderLike%")
                     }
-                } catch (_: Exception) {
+                } catch (e: Exception) {
+                    throw IllegalArgumentException("Failed to process allowed directory: $uri", e)
                 }
             }
         }
