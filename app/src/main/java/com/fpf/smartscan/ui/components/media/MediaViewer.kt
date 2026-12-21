@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -53,7 +52,6 @@ import com.fpf.smartscan.core.media.MediaType
 import com.fpf.smartscan.ui.components.modals.TextInputModal
 import kotlin.math.max
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MediaViewer(
     items: List<MediaItem>,
@@ -311,7 +309,6 @@ fun MediaViewer(
                         }
                     }
 
-
                     Box(
                         Modifier
                             .fillMaxWidth()
@@ -326,7 +323,7 @@ fun MediaViewer(
                             key(currentItem.id, currentItem.type) {
                                 MediaDetailsCard(
                                     modifier = Modifier.fillMaxSize(),
-                                    description = currentItem.description,
+                                    item = currentItem,
                                     collections = collections,
                                     onCollectionClick = onCollectionClick,
                                     onEditDescription = if(canEdit) {{ showDescriptionEditor = true }} else null
