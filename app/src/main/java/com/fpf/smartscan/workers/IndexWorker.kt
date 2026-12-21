@@ -134,6 +134,8 @@ class IndexWorker(context: Context, workerParams: WorkerParameters) :
     private val indexJob = inputData.getString(INDEX_JOB_TYPE_KEY)?.let {IndexJobType.valueOf(it)}
     private val isBackgroundScan = mediaTypes.isEmpty() && indexJob == null
 
+    private var isRunningAsService: Boolean = false
+
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
         try {
             val isManualScanRunning = isWorkRunning(applicationContext, ONE_TIME_WORKER_NAME)
@@ -217,8 +219,9 @@ class IndexWorker(context: Context, workerParams: WorkerParameters) :
         val allowedClusters = getAllowedClusters(sharedPrefs, PrefsKeys.ALLOWED_AUTO_COLLECTIONS).toList()
         val images = getMediaWithoutDescriptions(MediaType.IMAGE, mediaMetadataRepository, allowedTags=allowedTags, allowedClusters=allowedClusters)
 
-        if(executeAsServiceCloud(images=images.size)){
+        if(executeAsServiceCloud(images=images.size) && !isRunningAsService){
             setForeground(createForegroundInfo())
+            isRunningAsService = true
         }
 
         cloudIndexJobManager.run(images){ processorResult, mediaType ->
@@ -250,8 +253,9 @@ class IndexWorker(context: Context, workerParams: WorkerParameters) :
             )
         }else emptyList()
 
-        if(executeAsService(images=images.size, videos=videos.size)){
+        if(executeAsService(images=images.size, videos=videos.size) && !isRunningAsService){
             setForeground(createForegroundInfo())
+            isRunningAsService = true
         }
 
         localIndexJobManager.run(images=images, videos = videos){ processorResult, mediaType ->
