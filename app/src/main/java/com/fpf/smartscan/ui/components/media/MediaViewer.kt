@@ -15,10 +15,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
@@ -85,6 +87,13 @@ fun MediaViewer(
     val videoPlayer = remember(context) { ExoPlayer.Builder(context).build() }
     var showDescriptionEditor by remember { mutableStateOf(false) }
     val canEdit = onSaveUpdatedItem != null
+
+    val detailsScrollState = rememberScrollState()
+    val swipeDownEnabled = remember(detailsScrollState) {
+        derivedStateOf {
+            !detailsExpanded || detailsScrollState.value == 0
+        }
+    }
 
     // Pinch to zoom / scaling animations
     var targetScale by remember(currentItem.id) { mutableFloatStateOf(1f) }
@@ -241,7 +250,7 @@ fun MediaViewer(
                             detailsExpanded = true
                             isActionsVisible = false
                         },
-
+                        swipeDownEnabled = swipeDownEnabled,
                         onSwipeDown = {
                             detailsExpanded = false
                             isActionsVisible = true
@@ -326,7 +335,8 @@ fun MediaViewer(
                                     item = currentItem,
                                     collections = collections,
                                     onCollectionClick = onCollectionClick,
-                                    onEditDescription = if(canEdit) {{ showDescriptionEditor = true }} else null
+                                    onEditDescription = if(canEdit) {{ showDescriptionEditor = true }} else null,
+                                    scrollState = detailsScrollState
                                 )
                             }
                         }

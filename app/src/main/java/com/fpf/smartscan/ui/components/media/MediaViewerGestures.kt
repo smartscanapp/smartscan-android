@@ -3,6 +3,7 @@ package com.fpf.smartscan.ui.components.media
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.runtime.State
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
 import androidx.compose.ui.input.pointer.pointerInput
@@ -11,6 +12,7 @@ import kotlin.math.abs
 fun Modifier.mediaViewerGestures(
     gestureKey: Long,
     isZoomed: Boolean,
+    swipeDownEnabled: State<Boolean>? = null,
     onTap: (() -> Unit)? = null,
     onDoubleTap: (() -> Unit)? = null,
     onSwipeLeft: (() -> Unit)? = null,
@@ -19,6 +21,7 @@ fun Modifier.mediaViewerGestures(
     onSwipeDown: (() -> Unit)? = null,
     threshold: Float = 100f
 ): Modifier {
+
     return this
         .pointerInput(gestureKey) {
             detectTapGestures(
@@ -29,6 +32,7 @@ fun Modifier.mediaViewerGestures(
         .pointerInput(isZoomed, threshold) {
             awaitEachGesture {
                 val down = awaitFirstDown(requireUnconsumed = false)
+                val swipeDownEnabledAtStart = swipeDownEnabled?.value ?: true
                 val startPosition = down.position
                 var endPosition = startPosition
                 var hasMovedEnough = false
@@ -95,7 +99,9 @@ fun Modifier.mediaViewerGestures(
                         if (dy < 0f) {
                             onSwipeUp?.invoke()
                         } else {
-                            onSwipeDown?.invoke()
+                            if(swipeDownEnabledAtStart){
+                                onSwipeDown?.invoke()
+                            }
                         }
                     }
                 }

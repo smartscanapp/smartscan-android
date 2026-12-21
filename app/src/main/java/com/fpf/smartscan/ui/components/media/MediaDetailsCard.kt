@@ -1,14 +1,21 @@
 package com.fpf.smartscan.ui.components.media
 
 import android.content.ClipData
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -30,7 +37,6 @@ import androidx.compose.ui.unit.dp
 import com.fpf.smartscan.R
 import com.fpf.smartscan.core.collections.CollectionType
 import com.fpf.smartscan.core.media.MediaItem
-import com.fpf.smartscan.core.media.MediaMetadata
 import com.fpf.smartscan.core.media.MediaStoreHelper
 import kotlinx.coroutines.launch
 import java.text.DateFormat
@@ -41,6 +47,7 @@ fun MediaDetailsCard(
     item: MediaItem,
     collections: List<Triple<Long, String, CollectionType>>,
     modifier: Modifier = Modifier,
+    scrollState: ScrollState,
     onCollectionClick: ((Long, CollectionType) -> Unit)? = null,
     onEditDescription: (() -> Unit)? = null,
 ) {
@@ -63,7 +70,11 @@ fun MediaDetailsCard(
     Column(
         modifier = modifier
             .fillMaxWidth()
+            .windowInsetsPadding(
+                WindowInsets.systemBars.only(WindowInsetsSides.Bottom)
+            )
             .padding(horizontal = 20.dp, vertical = 4.dp)
+            .verticalScroll(scrollState)
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
