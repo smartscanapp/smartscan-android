@@ -43,12 +43,12 @@ class CollectionsViewModel(
 
     val clusterCollections: StateFlow<List<MediaCollection>> = combine(
         clusterManager.allCollectionsFlow,
-        _state.map {  it.showAllCollections to  it.collectionType }.distinctUntilChanged()
-    ) { collections, ( showAllCollections, collectionType) ->
+        _state.map {  it.collectionType }.distinctUntilChanged()
+    ) { collections,  collectionType ->
         if(collectionType == CollectionType.CLUSTER){
             _state.update { it.copy(totalCollections = collections.size) }
         }
-        if (showAllCollections) collections else collections.take(TOP_N)
+        collections
     }
         .onStart {
             _state.update { it.copy(clusterLoading = true) }
@@ -65,12 +65,12 @@ class CollectionsViewModel(
 
     val tagCollections: StateFlow<List<MediaCollection>> = combine(
         tagManager.allCollectionsFlow,
-        _state.map {  it.showAllCollections to  it.collectionType }.distinctUntilChanged()
-    ) { collections, ( showAllCollections, collectionType) ->
+        _state.map { it.collectionType }.distinctUntilChanged()
+    ) { collections, collectionType ->
         if(collectionType == CollectionType.TAG){
             _state.update { it.copy(totalCollections = collections.size) }
         }
-        if (showAllCollections) collections else collections.take(TOP_N)
+        collections
     }
         .onStart {
             _state.update { it.copy(tagLoading = true) }

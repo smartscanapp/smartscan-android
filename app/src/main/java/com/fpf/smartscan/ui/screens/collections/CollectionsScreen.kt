@@ -304,7 +304,7 @@ fun CollectionsScreen(
             }
 
             Grid(
-                items = collections,
+                items = if(state.showAllCollections) collections else collections.take(TOP_N),
                 numGridColumns = 3,
                 key = {it.id},
                 isVisible = isCollectionVisible,
