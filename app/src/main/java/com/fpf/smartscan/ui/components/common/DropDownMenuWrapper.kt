@@ -39,6 +39,8 @@ fun DropDownMenuWrapper(
     ) {
         for (action in actions){
             if(!action.enabled && action.hideIfDisabled) continue
+            val baseColor = if(action.enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
+
             when(action){
                 is MenuActionConfig.Button -> DropdownMenuItem(
                     enabled = action.enabled,
@@ -46,7 +48,7 @@ fun DropDownMenuWrapper(
                         Text(
                             text = action.label,
                             style = MaterialTheme.typography.bodyLarge,
-                            color = if(action.isSelected == true) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                            color = if(action.isSelected == true) MaterialTheme.colorScheme.primary else baseColor
                         ) },
                     onClick = {
                         onClose()
