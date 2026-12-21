@@ -124,6 +124,7 @@
     <string name="search_start_date_label">Start date</string>
     <string name="search_end_date_label">End date</string>
     <string name="search_any_time_label">Any time</string>
+    <string name="search_view_duplicates">View all duplicates</string>
 
     <!--Concepts Screen-->
     <string name="concepts_empty_screen_title">No Concepts</string>

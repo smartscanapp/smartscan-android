@@ -7,7 +7,7 @@ import com.fpf.smartscan.core.media.MediaItem
 import com.fpf.smartscan.core.media.MediaType
 
 sealed interface SearchAction {
-    data object Search: SearchAction
+    data class Search(val isDuplicateOnlySearch: Boolean = false): SearchAction
     data class SetQueryImageAndSearch(val image: Uri): SearchAction
     data class ViewResult(val item: MediaItem): SearchAction
     data class ToggleSelectedResult(val item: MediaItem): SearchAction

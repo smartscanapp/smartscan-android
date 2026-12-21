@@ -107,13 +107,15 @@ class SearchViewModel(
     private val _event = MutableSharedFlow<SearchEvent>()
     val event = _event.asSharedFlow()
 
+
+    // TODO: Allow nullable resultIds
     @OptIn(ExperimentalCoroutinesApi::class)
     val searchResults = _state
         .map { Triple(it.filter, it.sortBy, it.resultIds) }
         .distinctUntilChanged()
         .flatMapLatest { (filters, sortBy, resultIds) ->
 
-            if (resultIds.isNullOrEmpty()) {
+            if (resultIds.isNullOrEmpty()){
                 flowOf(PagingData.empty())
             } else {
                 Pager(
@@ -154,7 +156,7 @@ class SearchViewModel(
             is SearchAction.SetStartDateFilter -> setStartDateFilter(action.date)
             is SearchAction.ShareResults -> shareItems(action.context)
             is SearchAction.TagItems -> tagItems(action.tag)
-            is SearchAction.Search -> search()
+            is SearchAction.Search -> search(action.isDuplicateOnlySearch)
             is SearchAction.ViewResult -> viewResult(action.item)
             is SearchAction.ToggleSelectedResult -> toggleSelectedResult(action.item)
             is SearchAction.Reset -> reset()
@@ -237,7 +239,7 @@ class SearchViewModel(
         ) }
     }
 
-    private fun search(){
+    private fun search(isDuplicateOnlySearch: Boolean = false){
         reset()
         _state.update { it.copy(loading = true) }
 
@@ -252,22 +254,26 @@ class SearchViewModel(
                     tagManager.updateLastUsage(tag)
                 }
                 val state = _state.value
-                val tagOnlySearch = parsedQuery.query.isBlank() && parsedQuery.tag != null
+                val isTagOnlySearch = parsedQuery.query.isBlank() && parsedQuery.tag != null
+                val isImageSearch = state.queryImage != null
+                val isTextSearch = searchFieldState.text.toString().isNotBlank()
+
                 val queryResults =  when{
-                    tagOnlySearch -> state.filter.ids.toList()
-                    state.queryImage != null -> {
+                    isTagOnlySearch -> state.filter.ids.toList()
+                    isImageSearch -> {
                         val searchQuery =  SearchQuery.ImageQuery(uri = state.queryImage, filter = state.filter)
                         val results = searchEngine.search(getApplication(), searchQuery)
                         _event.emit(SearchEvent(SearchEventType.IMAGE_QUERY, success = true))
                         results
                     }
-                    searchFieldState.text.toString().isNotBlank() -> {
+                    isTextSearch -> {
                         val searchQuery = SearchQuery.TextQuery(text = searchFieldState.text.toString(), isDescriptionSearch = parsedQuery.isDescriptionSearch, filter = state.filter)
                         val results = searchEngine.search(getApplication(), searchQuery)
                         addRecentSearch(searchQuery.text)
                         _event.emit(SearchEvent(SearchEventType.TEXT_QUERY, success = true))
                         results
                     }
+                    isDuplicateOnlySearch -> searchDuplicates()
                     else -> emptyList()
                 }
                 handleSearchResult(queryResults)
@@ -278,6 +284,17 @@ class SearchViewModel(
                 _state.update{it.copy(loading = false)}
             }
         }
+    }
+
+    private suspend fun searchDuplicates(): List<Long>{
+        reset()
+        val currentState = _state.value
+        val results =  mediaMetadataRepository.getIds(
+            type = currentState.mediaType,
+            isDuplicate = true
+        )
+        // Note: set filter?
+        return results
     }
 
     private fun parseTextQuery(query: String): ParsedQuery{
@@ -390,14 +407,10 @@ class SearchViewModel(
         return  mediaMetadataList.map { it.toItem() }.toMutableSet()
     }
     private suspend fun getMediaMatchingTag(tagName: String?, mediaType: MediaType, startDateFilter: Long? = null, endDateFilter: Long? = null): List<Long>{
-        tagName?: return emptyList()
-        val tag = tagManager.getTagByName(tagName)
-        return if(endDateFilter != null || startDateFilter != null){
-            tag?.let { tag-> mediaMetadataRepository.getIdsByTag(tag.id, mediaType,startDateFilter, endDateFilter)}?: emptyList()
-        }else{
-            tag?.let { tag-> mediaMetadataRepository.getIdsByTag(tag.id, mediaType)}?: emptyList()
-        }
+        val tag = tagName?.let {tagManager.getTagByName(tagName)}?: return emptyList()
+        return mediaMetadataRepository.getIdsByTag(tag.id, mediaType, startDate = startDateFilter, endDate =endDateFilter)
     }
+
 
     private fun loadRecentSearches(){
         _state.update { it.copy(recentSearches = getRecentSearches(sharedPrefs, PrefsKeys.RECENT_SEARCHES_KEY)) }

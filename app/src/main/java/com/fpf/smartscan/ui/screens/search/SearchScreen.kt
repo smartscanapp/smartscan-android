@@ -187,6 +187,10 @@ fun SearchScreen(
 
     val menuActions: List<MenuActionConfig> = listOf(
         MenuActionConfig.Button(
+            label = stringResource(R.string.search_view_duplicates),
+            onClick = { searchViewModel.onAction(SearchAction.Search(isDuplicateOnlySearch = true)) },
+        ),
+        MenuActionConfig.Button(
             label = stringResource(R.string.title_recycle_bin),
             onClick = { onNavigateToRecyclingBin() },
         ),
@@ -407,7 +411,7 @@ fun SearchScreen(
                      onClearResults = { searchViewModel.onAction(SearchAction.Reset) },
                      onFocusedChange = { showRecentSearches = it },
                      searchBarPlaceholders = searchBarPlaceholders,
-                     onSearch = { searchViewModel.onAction(SearchAction.Search) },
+                     onSearch = { searchViewModel.onAction(SearchAction.Search()) },
                      onUploadImage = { imagePickerLauncher.launch("image/*") },
                      onRemoveUploadedImage = { searchViewModel.onAction(SearchAction.RemoveUploadedImage) }
                  )
@@ -437,7 +441,7 @@ fun SearchScreen(
                      recentSearches = state.recentSearches.toList(),
                      onSelect = {
                          searchViewModel.searchFieldState.edit { replace(0, searchViewModel.searchFieldState.text.length, it) }
-                         searchViewModel.onAction(SearchAction.Search)
+                         searchViewModel.onAction(SearchAction.Search())
                      },
                      onRemoveRecentSearch = { searchViewModel.onAction(SearchAction.RemoveRecentSearch(it)) },
                      onClearAll = { searchViewModel.onAction(SearchAction.ClearRecentSearches) },

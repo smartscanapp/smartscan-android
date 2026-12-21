@@ -5,6 +5,7 @@ import com.fpf.smartscan.core.media.MediaFilter
 import com.fpf.smartscan.core.media.MediaMetadata
 import com.fpf.smartscan.core.search.SortBy
 
+// TODO: Allow nullable resultIds
 class SearchPagingSource(
     private val resultIds: List<Long>,
     filter: MediaFilter = MediaFilter(),
