@@ -3,31 +3,37 @@ package com.fpf.smartscan.core.data.paging
 import androidx.paging.PagingSource
 import androidx.paging.PagingState
 import com.fpf.smartscan.core.data.mappers.toItem
+import com.fpf.smartscan.core.media.BaseMediaFilter
 import com.fpf.smartscan.core.media.MediaFilter
 import com.fpf.smartscan.core.media.MediaItem
-import com.fpf.smartscan.core.media.MediaMetadata
 import com.fpf.smartscan.core.search.SortBy
 
 abstract class MediaItemPagingSource(
-    private val filter: MediaFilter = MediaFilter(),
+    private val filter: MediaFilter = BaseMediaFilter(),
     private val sortBy: SortBy = SortBy.Date(),
 ) : PagingSource<Int, MediaItem>() {
 
     override suspend fun load(params: LoadParams<Int>): LoadResult<Int, MediaItem> {
-        val page = params.key ?: 0
-        val pageSize = params.loadSize
-        val offset = page * pageSize
+        return try {
+            val page = params.key ?: 0
+            val pageSize = params.loadSize
+            val offset = page * pageSize
 
-        val mediaMetadataList = getMediaItems(filter, sortBy=sortBy, pageSize=pageSize, offset=offset)
-        val hasMore = mediaMetadataList.size > pageSize
-        val pageItems = if (hasMore) mediaMetadataList.dropLast(1) else mediaMetadataList
-        val mediaItems = pageItems.map {it.toItem()}
+            val mediaPage = getMediaItems(
+                filter = filter,
+                sortBy = sortBy,
+                pageSize = pageSize,
+                offset = offset
+            )
 
-        return LoadResult.Page(
-            data = mediaItems,
-            prevKey = if (page == 0) null else page - 1,
-            nextKey = if (hasMore) page + 1 else null
-        )
+            LoadResult.Page(
+                data = mediaPage.items.map { it.toItem() },
+                prevKey = if (page == 0) null else page - 1,
+                nextKey = mediaPage.nextKey
+            )
+        } catch (e: Exception) {
+            LoadResult.Error(e)
+        }
     }
 
     override fun getRefreshKey(state: PagingState<Int, MediaItem>): Int? {
@@ -37,5 +43,10 @@ abstract class MediaItemPagingSource(
         }
     }
 
-    protected abstract suspend fun getMediaItems(filter: MediaFilter, sortBy: SortBy, pageSize: Int, offset: Int): List<MediaMetadata>
+    protected abstract suspend fun getMediaItems(
+        filter: MediaFilter,
+        sortBy: SortBy,
+        pageSize: Int,
+        offset: Int
+    ): MediaPage
 }
