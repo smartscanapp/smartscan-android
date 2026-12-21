@@ -42,9 +42,10 @@ class SearchPagingSource(
                     .take(pageSize)
 
                 val items = if(tag != null ){
-                    mediaMetadataRepository.getByIds(
+                    mediaMetadataRepository.getByTag(
+                        tagId = tag.id,
                         mediaIds = pageIds,
-                        type = filter.mediaType,
+                        mediaType = filter.mediaType,
                         isDuplicate = filter.isDuplicate,
                         startDate = filter.startDate,
                         endDate = filter.endDate,
