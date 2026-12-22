@@ -33,12 +33,9 @@ import com.fpf.smartscan.ui.components.common.DropDownMenuWrapper
 fun FilterControls(
     dateFilter: Long?,
     mediaTypeFilter: MediaType?,
-    duplicateFilter: Boolean?,
     mediaTypeOptions: List<Pair<String, MediaType>>,
-    duplicateOptions: List<Pair<String, Boolean?>>,
     dateOptions: List<Pair<String, Long?>>,
     onMediaTypeChange: (MediaType?) -> Unit,
-    onDuplicateChange: (Boolean?) -> Unit,
     onDateChange: (Long?) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -51,12 +48,6 @@ fun FilterControls(
             selectedOption = mediaTypeFilter,
             options = mediaTypeOptions,
             onClick = onMediaTypeChange
-        )
-        FilterCategory(
-            label = stringResource(R.string.duplicate_label),
-            selectedOption =duplicateFilter,
-            options =duplicateOptions,
-            onClick = onDuplicateChange,
         )
         FilterCategory(
             label = "Date",

@@ -36,7 +36,7 @@ class SearchPagingSource(
                         tagId = request.parsedQuery.tag.id,
                         mediaIds = pageIds,
                         mediaType = filter.mediaType,
-                        isDuplicate = filter.isDuplicate,
+                        isDuplicate = false,
                         startDate = filter.startDate,
                         endDate = filter.endDate,
                     )
@@ -44,7 +44,7 @@ class SearchPagingSource(
                     mediaMetadataRepository.getByIds(
                         mediaIds = pageIds,
                         type = filter.mediaType,
-                        isDuplicate = filter.isDuplicate,
+                        isDuplicate = false,
                         startDate = filter.startDate,
                         endDate = filter.endDate,
                     )

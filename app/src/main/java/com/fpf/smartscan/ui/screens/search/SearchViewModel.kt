@@ -186,7 +186,6 @@ class SearchViewModel(
             is SearchAction.RemoveRecentSearch -> removeRecentSearch(action.query)
             is SearchAction.ClearStartDateFilter -> setStartDateFilter(null)
             is SearchAction.ClearEndDateFilter -> setEndDateFilter(null)
-            is SearchAction.SetDuplicateFilter -> setDuplicateFilter(action.duplicateFilter)
         }
     }
 
@@ -306,17 +305,16 @@ class SearchViewModel(
             try {
                 val parsedQuery = parseTextQuery(searchFieldState.text.toString())
                 val tag = parsedQuery.tag
-                // Persist last request
+
                 val currentState = _state.value
                 val mediaRequest: MediaRequest? = when {
                     currentState.queryImage != null -> semanticImageSearch(currentState.queryImage)
-                    searchFieldState.text.toString().isNotBlank() -> semanticTextSearch(parsedQuery)
-                    duplicatesSearch && searchFieldState.text.toString().isBlank() -> duplicatesSearch()
-
+                    parsedQuery.query.isNotBlank() -> semanticTextSearch(parsedQuery)
+                    duplicatesSearch -> duplicatesSearch()
                     parsedQuery.query.isBlank() && tag != null -> tagOnlySearch(tag)
                     else -> null
                 }
-                Log.d(TAG, "mediaRequest=$mediaRequest")
+//                Log.d(TAG, "mediaRequest=$mediaRequest")
                 _state.update { it.copy(mediaRequest = mediaRequest) }
 
             } catch (e: Exception) {
@@ -329,15 +327,12 @@ class SearchViewModel(
     }
 
     private fun tagOnlySearch(tag: Tag): MediaRequest.TagOnly {
-        val currentState = _state.value
-        val query = MediaRequest.TagOnly(tag = tag, filter = currentState.filter)
+        val query = MediaRequest.TagOnly(tag = tag, filter = _state.value.filter)
         return query
     }
 
     private fun duplicatesSearch(): MediaRequest.DuplicatesOnly {
-        val currentState = _state.value
-        val filter = currentState.filter.copy(isDuplicate = true)
-        val query = MediaRequest.DuplicatesOnly(filter = filter)
+        val query = MediaRequest.DuplicatesOnly(filter = _state.value.filter)
         return query
     }
 
@@ -428,7 +423,7 @@ class SearchViewModel(
                     tagId=mediaRequest.parsedQuery.tag!!.id,
                     mediaIds = mediaRequest.ids,
                     mediaType = mediaRequest.filter.mediaType,
-                    isDuplicate = mediaRequest.filter.isDuplicate,
+                    isDuplicate = false,
                     startDate = mediaRequest.filter.startDate,
                     endDate = mediaRequest.filter.endDate
                 )
@@ -436,7 +431,7 @@ class SearchViewModel(
                 mediaMetadataRepository.count(
                     mediaIds = mediaRequest.ids,
                     mediaType = mediaRequest.filter.mediaType,
-                    isDuplicate = mediaRequest.filter.isDuplicate,
+                    isDuplicate = false,
                     startDate = mediaRequest.filter.startDate,
                     endDate = mediaRequest.filter.endDate
                 )
@@ -444,7 +439,7 @@ class SearchViewModel(
             is MediaRequest.TagOnly -> mediaMetadataRepository.countByTag(
                 tagId=mediaRequest.tag.id,
                 mediaType = mediaRequest.filter.mediaType,
-                isDuplicate = mediaRequest.filter.isDuplicate,
+                isDuplicate = false,
                 startDate = mediaRequest.filter.startDate,
                 endDate = mediaRequest.filter.endDate
             )
@@ -515,11 +510,6 @@ class SearchViewModel(
     private fun setEndDateFilter(date: Long?) =
         updateFilter { it.copy(endDate = date) }
 
-    private fun setDuplicateFilter(duplicateFilter: Boolean?) {
-        updateFilter { it.copy(isDuplicate = duplicateFilter)
-        }
-    }
-
     private fun setMediaTypeFilter(mediaType: MediaType) {
         updateFilter { it.copy(mediaType = mediaType) }
     }
@@ -581,7 +571,7 @@ class SearchViewModel(
                     tagId = request.parsedQuery.tag!!.id,
                     mediaIds = request.ids,
                     mediaType=currentState.mediaType,
-                    isDuplicate = currentState.filter.isDuplicate,
+                    isDuplicate = false,
                     startDate = currentState.filter.startDate,
                     endDate = currentState.filter.endDate
                 )
@@ -589,7 +579,7 @@ class SearchViewModel(
                 mediaMetadataRepository.getByIds(
                     mediaIds = request.ids,
                     type=currentState.mediaType,
-                    isDuplicate = currentState.filter.isDuplicate,
+                    isDuplicate = false,
                     startDate = currentState.filter.startDate,
                     endDate = currentState.filter.endDate
                 )
@@ -597,7 +587,7 @@ class SearchViewModel(
             is MediaRequest.TagOnly -> mediaMetadataRepository.getByTag(
                 tagId = request.tag.id,
                 mediaType=currentState.mediaType,
-                isDuplicate = currentState.filter.isDuplicate,
+                isDuplicate = false,
                 startDate = currentState.filter.startDate,
                 endDate = currentState.filter.endDate
             )

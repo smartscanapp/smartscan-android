@@ -18,7 +18,6 @@ sealed interface CollectionItemAction {
     data class Tag(val tag: String): CollectionItemAction
     data class SetSelectAll(val selectAll: Boolean): CollectionItemAction
     data class SetMediaTypeFilter(val mediaType: MediaType?): CollectionItemAction
-    data class SetDuplicateFilter(val duplicateFilter: Boolean?): CollectionItemAction
     data class SetSortBy(val sortBy: SortBy): CollectionItemAction
     data class Delete(val onDelete: (List<MediaItem>) -> Unit) : CollectionItemAction
     data object ResetFilters: CollectionItemAction

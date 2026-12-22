@@ -76,11 +76,9 @@ import com.fpf.smartscan.ui.components.modals.TextInputModal
 import com.fpf.smartscan.ui.components.pickers.OptionPicker
 import com.fpf.smartscan.ui.components.placeholders.EmptyItemsScreen
 import com.fpf.smartscan.ui.shared.MediaViewModel
-import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.StateFlow
 import org.koin.compose.viewmodel.koinViewModel
 
-@OptIn(FlowPreview::class)
 @Composable
 fun CollectionItemsScreen(
     appSettings: StateFlow<AppSettings>,
@@ -120,7 +118,6 @@ fun CollectionItemsScreen(
     // actions
     var showMenu by remember { mutableStateOf(false) }
     var showMediaTypeOptions by remember { mutableStateOf(false) }
-    var showDuplicateOptions by remember { mutableStateOf(false) }
     var showSortOptions by remember { mutableStateOf(false) }
     var isMoving by remember { mutableStateOf(false) }
     var isCreatingCollectionAndMoving by remember { mutableStateOf(false) }
@@ -150,11 +147,6 @@ fun CollectionItemsScreen(
         MenuActionConfig.Button(
             label = stringResource(R.string.media_type_title),
             onClick = { showMediaTypeOptions = true },
-            enabled = !state.loading,
-        ),
-        MenuActionConfig.Button(
-            label = stringResource(R.string.duplicate_label),
-            onClick = { showDuplicateOptions = true },
             enabled = !state.loading,
         ),
     )
@@ -511,22 +503,6 @@ fun CollectionItemsScreen(
             showMediaTypeOptions = false
         },
         onClose = { showMediaTypeOptions = false }
-    )
-
-    OptionPicker(
-        isVisible = showDuplicateOptions,
-        title = stringResource(R.string.duplicate_label),
-        options = listOf(true, false, null).map{ when(it){
-            true -> stringResource(R.string.only_duplicates)
-            false -> stringResource(R.string.hide_duplicates)
-            else -> stringResource(R.string.show_duplicates)
-        } to it},
-        selectedOption = state.filter.isDuplicate,
-        onSelect = {
-            viewModel.onAction(CollectionItemAction.SetDuplicateFilter(it))
-            showDuplicateOptions = false
-        },
-        onClose = { showDuplicateOptions = false }
     )
 
 }

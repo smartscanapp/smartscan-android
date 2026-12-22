@@ -24,7 +24,7 @@ class ClusterPagingSource(
             limit = pageSize + 1,
             offset = offset,
             ascending = sortBy.ascending,
-            isDuplicate = filter.isDuplicate
+            isDuplicate = false
         )
 
         val hasMore = items.size > pageSize

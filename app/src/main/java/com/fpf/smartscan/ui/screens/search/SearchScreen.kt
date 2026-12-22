@@ -417,15 +417,10 @@ fun SearchScreen(
                  )
                  FilterControls(
                      modifier = Modifier.padding( bottom = 16.dp),
-                     duplicateFilter = state.filter.isDuplicate,
                      mediaTypeFilter = state.filter.mediaType,
                      dateFilter = state.filter.startDate,
                      mediaTypeOptions = mediaTypeOptions,
-                     duplicateOptions = duplicateOptions,
                      dateOptions = dateOptions,
-                     onDuplicateChange = {
-                         searchViewModel.onAction(SearchAction.SetDuplicateFilter(it))
-                     },
                      onDateChange = {
                          searchViewModel.onAction(SearchAction.SetStartDateFilter(it))
                      },
