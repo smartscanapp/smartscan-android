@@ -3,12 +3,9 @@ package com.fpf.smartscan.core.data.paging
 import com.fpf.smartscan.core.data.media.MediaMetadataRepository
 import com.fpf.smartscan.core.media.BaseMediaFilter
 import com.fpf.smartscan.core.media.MediaFilter
-import com.fpf.smartscan.core.media.MediaMetadata
-import com.fpf.smartscan.core.search.SearchFilter
 import com.fpf.smartscan.core.search.SortBy
 import com.fpf.smartscan.core.tag.Tag
 
-// TODO: Allow nullable resultIds
 class SearchPagingSource(
     private val resultIds: List<Long>?,
     private val tag: Tag? = null,
