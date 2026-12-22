@@ -48,7 +48,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
-import com.fpf.smartscan.core.search.SearchQuery.Companion.DESCRIPTION_SEARCH_PREFIX
+import com.fpf.smartscan.core.search.SemanticSearchQuery.Companion.DESCRIPTION_SEARCH_PREFIX
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.milliseconds
 
