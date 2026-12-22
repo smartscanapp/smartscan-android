@@ -75,8 +75,7 @@ class MediaMetadataRepository(
     } else {
         dao.getIds(type, isTrashed = isTrashed, isDuplicate = isDuplicate)
     }
-    suspend fun countDuplicatesByIds(ids: List<Long>, mediaType: MediaType): Int = dao.countDuplicatesByIds(ids, mediaType)
-
+    
     // TAGS
     suspend fun getByTag(
         tagId: Long,
@@ -247,6 +246,62 @@ class MediaMetadataRepository(
             showHidden = showHidden
         ).map { it.toDomain() }
     }
+
+    suspend fun count(
+        mediaIds: List<Long>? = null,
+        mediaType: MediaType? = null,
+        isTrashed: Boolean = false,
+        isDuplicate: Boolean? = null,
+        startDate: Long? = null,
+        endDate: Long?= null
+    ): Int = if(!mediaIds.isNullOrEmpty()){
+        dao.count(
+            mediaIds=mediaIds,
+            mediaType=mediaType,
+            isTrashed=isTrashed,
+            isDuplicate=isDuplicate,
+            startDate=startDate,
+            endDate=endDate
+        )
+    }else{
+        dao.count(
+            mediaType=mediaType,
+            isTrashed=isTrashed,
+            isDuplicate=isDuplicate,
+            startDate=startDate,
+            endDate=endDate
+        )
+    }
+
+    suspend fun countByTag(
+        tagId: Long,
+        mediaIds: List<Long>? = null,
+        mediaType: MediaType? = null,
+        isTrashed: Boolean = false,
+        isDuplicate: Boolean? = null,
+        startDate: Long? = null,
+        endDate: Long?= null
+    ): Int = if(!mediaIds.isNullOrEmpty()){
+        dao.countByTag(
+            tagId=tagId,
+            mediaIds=mediaIds,
+            mediaType=mediaType,
+            isTrashed=isTrashed,
+            isDuplicate=isDuplicate,
+            startDate=startDate,
+            endDate=endDate
+        )
+    }else{
+        dao.countByTag(
+            tagId=tagId,
+            mediaType=mediaType,
+            isTrashed=isTrashed,
+            isDuplicate=isDuplicate,
+            startDate=startDate,
+            endDate=endDate
+        )
+    }
+
     suspend fun markDuplicates(ids: List<Long>, mediaType: MediaType) = dao.markDuplicates(ids, mediaType)
     suspend fun deleteByMediaIds(ids: List<Long>, type: MediaType) = dao.deleteByIds(ids, type)
 

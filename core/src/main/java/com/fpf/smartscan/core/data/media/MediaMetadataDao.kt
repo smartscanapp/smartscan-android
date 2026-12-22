@@ -115,15 +115,42 @@ interface MediaMetadataDao {
     )
     suspend fun getUnclusteredItemIds(): List<MediaIdType>
 
+
     @Query("""
     SELECT COUNT(*)
     FROM media_metadata
     WHERE id IN (:mediaIds)
-      AND type = :type
-      AND isDuplicate = 1
-      AND isTrashed = 0
+        AND( isTrashed = :isTrashed)
+        AND (:mediaType IS NULL OR type = :mediaType)
+        AND (:isDuplicate IS NULL OR isDuplicate = :isDuplicate)
+        AND (:startDate IS NULL OR dateAdded >= :startDate)
+        AND (:endDate IS NULL OR dateAdded <= :endDate)
 """)
-    suspend fun countDuplicatesByIds(mediaIds: List<Long>, type: MediaType): Int
+    suspend fun count(
+        mediaIds: List<Long>,
+        mediaType: MediaType?,
+        isTrashed: Boolean,
+        isDuplicate: Boolean?,
+        startDate: Long?,
+        endDate: Long?,
+    ): Int
+
+    @Query("""
+    SELECT COUNT(*)
+    FROM media_metadata
+    WHERE isTrashed = :isTrashed
+        AND (:mediaType IS NULL OR type = :mediaType)
+        AND (:isDuplicate IS NULL OR isDuplicate = :isDuplicate)
+        AND (:startDate IS NULL OR dateAdded >= :startDate)
+        AND (:endDate IS NULL OR dateAdded <= :endDate)
+""")
+    suspend fun count(
+        mediaType: MediaType?,
+        isTrashed: Boolean,
+        isDuplicate: Boolean?,
+        startDate: Long?,
+        endDate: Long?,
+    ): Int
 
     // TAG QUERIES
 
@@ -264,6 +291,53 @@ interface MediaMetadataDao {
         tagIds: List<Long>,
         mediaType: MediaType?
     ): List<MediaMetadataEntity>
+
+
+    @Query("""
+    SELECT COUNT(*)
+    FROM media_metadata m
+    INNER JOIN tag_crossref c
+        ON c.mediaId = m.id
+        AND c.mediaType = m.type
+    WHERE c.tagId = :tagId
+        AND isTrashed = :isTrashed
+        AND (:mediaType IS NULL OR type = :mediaType)
+        AND (:isDuplicate IS NULL OR isDuplicate = :isDuplicate)
+        AND (:startDate IS NULL OR m.dateAdded >= :startDate)
+        AND (:endDate IS NULL OR m.dateAdded <= :endDate)
+""")
+    suspend fun countByTag(
+        tagId: Long,
+        mediaType: MediaType?,
+        isTrashed: Boolean,
+        isDuplicate: Boolean?,
+        startDate: Long?,
+        endDate: Long?,
+    ): Int
+
+    @Query("""
+    SELECT COUNT(*)
+    FROM media_metadata m
+    INNER JOIN tag_crossref c
+        ON c.mediaId = m.id
+        AND c.mediaType = m.type
+    WHERE c.tagId = :tagId
+        AND m.id IN (:mediaIds)
+        AND isTrashed = :isTrashed
+        AND (:mediaType IS NULL OR type = :mediaType)
+        AND (:isDuplicate IS NULL OR isDuplicate = :isDuplicate)
+        AND (:startDate IS NULL OR m.dateAdded >= :startDate)
+        AND (:endDate IS NULL OR m.dateAdded <= :endDate)
+""")
+    suspend fun countByTag(
+        tagId: Long,
+        mediaIds: List<Long>,
+        mediaType: MediaType?,
+        isTrashed: Boolean,
+        isDuplicate: Boolean?,
+        startDate: Long?,
+        endDate: Long?,
+    ): Int
 
     // CLUSTER QUERIES
 
