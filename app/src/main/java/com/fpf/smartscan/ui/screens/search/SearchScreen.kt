@@ -47,7 +47,7 @@ import com.fpf.smartscan.core.media.MediaItem
 import com.fpf.smartscan.core.media.MediaType
 import com.fpf.smartscan.core.media.format
 import com.fpf.smartscan.navigation.TopBarState
-import com.fpf.smartscan.core.search.SearchQuery
+import com.fpf.smartscan.core.search.SemanticSearchQuery
 import com.fpf.smartscan.settings.AppSettings
 import com.fpf.smartscan.ui.components.media.MediaViewer
 import com.fpf.smartscan.ui.components.common.SelectionHeaderRow
@@ -89,7 +89,7 @@ fun SearchScreen(
     onViewCollection: (MediaCollection) -> Unit,
     onNavigateToRecyclingBin: () -> Unit,
     onTopBarChange: (TopBarState) -> Unit,
-    intentSearchQuery: SearchQuery? = null,
+    intentSearchQuery: SemanticSearchQuery? = null,
     searchViewModel: SearchViewModel = koinViewModel(),
     mediaViewModel: MediaViewModel = koinViewModel(),
 ) {
@@ -266,8 +266,8 @@ fun SearchScreen(
         }
     }
 
-    LaunchedEffect(state.resultIds) {
-        if(state.resultIds.isNullOrEmpty()) offset = 0
+    LaunchedEffect(state.mediaRequest) {
+        if(state.mediaRequest == null )offset = 0
     }
 
     LaunchedEffect(Unit) {
@@ -314,6 +314,7 @@ fun SearchScreen(
             when (event.type) {
                 SearchEventType.IMAGE_QUERY,
                 SearchEventType.TEXT_QUERY -> searchViewModel.handleQueryEvent(event)
+                SearchEventType.REMOVED_NON_EXISTENT_RESULT -> searchResults.refresh()
                 else -> {}
             }
         }
@@ -329,7 +330,7 @@ fun SearchScreen(
         }
     }
 
-    BackHandler(enabled = state.selection.isSelecting || !state.resultIds.isNullOrEmpty()) {
+    BackHandler(enabled = state.selection.isSelecting || state.mediaRequest != null) {
         searchViewModel.onAction(SearchAction.Reset)
     }
 

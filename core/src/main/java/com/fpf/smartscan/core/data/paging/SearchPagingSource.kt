@@ -1,20 +1,16 @@
 package com.fpf.smartscan.core.data.paging
 
-import android.util.Log
 import com.fpf.smartscan.core.data.media.MediaMetadataRepository
-import com.fpf.smartscan.core.media.BaseMediaFilter
 import com.fpf.smartscan.core.media.MediaFilter
+import com.fpf.smartscan.core.search.MediaRequest
 import com.fpf.smartscan.core.search.SortBy
-import com.fpf.smartscan.core.tag.Tag
 
 class SearchPagingSource(
-    private val resultIds: List<Long>?,
-    private val tag: Tag? = null,
-    filter: MediaFilter = BaseMediaFilter(),
-    sortBy: SortBy = SortBy.Date(),
+    private val query: MediaRequest,
     private val mediaMetadataRepository: MediaMetadataRepository,
-) : MediaItemPagingSource(
-    filter = filter,
+    sortBy: SortBy = SortBy.Date(),
+    ) : MediaItemPagingSource(
+    filter = query.filter,
     sortBy = sortBy
 ) {
 
@@ -29,21 +25,15 @@ class SearchPagingSource(
             "Media type must be provided"
         }
 
-//        Log.d("SearchPagingSource", "Results: ${resultIds?.size}")
-
-        val isSemanticSearch = !resultIds.isNullOrEmpty()
-        val isTagOnlySearch = tag != null && resultIds == null
-        val isDuplicateOnlySearch = filter.isDuplicate == true && resultIds == null
-
-        return when {
-            isSemanticSearch -> {
-                val pageIds = resultIds
+        return when(query) {
+            is MediaRequest.SemanticSearch  -> {
+                val pageIds = query.ids
                     .drop(offset)
                     .take(pageSize)
 
-                val items = if(tag != null ){
+                val items = if(query.tag != null ){
                     mediaMetadataRepository.getByTag(
-                        tagId = tag.id,
+                        tagId = query.tag.id,
                         mediaIds = pageIds,
                         mediaType = filter.mediaType,
                         isDuplicate = filter.isDuplicate,
@@ -59,12 +49,11 @@ class SearchPagingSource(
                         endDate = filter.endDate,
                     )
                 }
-                val nextKey = if (offset + pageIds.size < resultIds.size) {
+                val nextKey = if (offset + pageIds.size < query.ids.size) {
                     (offset / pageSize) + 1
                 } else {
                     null
                 }
-                Log.d("SearchPagingSource", "results=${resultIds.size}, nextKey=$nextKey, page size=${pageSize}, offset=${offset}, page items=${items.size}")
 
                 MediaPage(
                     items = items,
@@ -72,9 +61,9 @@ class SearchPagingSource(
                 )
             }
 
-            isTagOnlySearch -> {
+            is MediaRequest.TagOnly -> {
                 val items = mediaMetadataRepository.getByTag(
-                    tagId = tag.id,
+                    tagId = query.tag.id,
                     mediaType = filter.mediaType,
                     startDate = filter.startDate,
                     endDate = filter.endDate,
@@ -93,7 +82,7 @@ class SearchPagingSource(
                 )
             }
 
-            isDuplicateOnlySearch -> {
+            is MediaRequest.DuplicatesOnly -> {
                 val items = mediaMetadataRepository.get(
                     mediaType = filter.mediaType,
                     isDuplicate = true,
@@ -114,10 +103,6 @@ class SearchPagingSource(
                     nextKey = nextKey
                 )
             }
-
-            else -> MediaPage(
-                items = emptyList(),
-                nextKey = null
-            )
         }
-    }}
+    }
+}
