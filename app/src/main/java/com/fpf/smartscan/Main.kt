@@ -29,7 +29,7 @@ import com.fpf.smartscan.navigation.Routes
 import com.fpf.smartscan.navigation.BottomNavigationBar
 import com.fpf.smartscan.navigation.NavDataKeys
 import com.fpf.smartscan.navigation.TopBarState
-import com.fpf.smartscan.core.search.SearchQuery
+import com.fpf.smartscan.core.search.SemanticSearchQuery
 import com.fpf.smartscan.ui.components.ScanLoadingView
 import com.fpf.smartscan.ui.components.ScanModal
 import com.fpf.smartscan.ui.components.UpdatePopUp
@@ -49,7 +49,6 @@ import com.fpf.smartscan.ui.screens.settings.SettingsDetailScreen
 import com.fpf.smartscan.ui.screens.settings.SettingsScreen
 import com.fpf.smartscan.ui.screens.settings.SettingsViewModel
 import com.fpf.smartscan.ui.shared.MediaViewModel
-import com.fpf.smartscan.utils.isNetworkAvailable
 import com.fpf.smartscan.utils.rememberNetworkAvailable
 import com.fpf.smartscansdk.ml.models.ModelName
 import org.koin.compose.viewmodel.koinViewModel
@@ -57,7 +56,7 @@ import org.koin.compose.viewmodel.koinViewModel
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun Main(
-    intentSearchQuery: SearchQuery?,
+    intentSearchQuery: SemanticSearchQuery?,
     onAppReady: () -> Unit,
     onRestartApp: () -> Unit,
 ) {
