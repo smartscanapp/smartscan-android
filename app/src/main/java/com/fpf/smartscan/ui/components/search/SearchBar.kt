@@ -59,7 +59,7 @@ fun SearchBar(
     enabled: Boolean,
     placeholders: List<String>,
     onSearch: () -> Unit,
-    onClearResults : () -> Unit,
+    onClearRequest : () -> Unit,
     modifier: Modifier = Modifier,
     placeholderChangeDuration: Long = 2000L,
     onPasteImage: ((Uri) -> Unit)? = null,
@@ -191,7 +191,7 @@ fun SearchBar(
                         IconButton(
                             onClick = {
                                 searchFieldState.clearText()
-                                onClearResults()
+                                onClearRequest()
                                       },
                             modifier = Modifier
                                 .align(Alignment.Top)

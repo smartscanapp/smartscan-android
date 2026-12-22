@@ -44,7 +44,7 @@ fun ImageSearcher(
     mediaType: MediaType,
     loading: Boolean,
     onSearch: () -> Unit,
-    onRemoveImage: () -> Unit,
+    onClearRequest: () -> Unit,
     imageSize: Dp = 132.dp,
 ) {
     if (uri == null) return
@@ -127,7 +127,7 @@ fun ImageSearcher(
         }
 
         IconButton(
-            onClick = onRemoveImage,
+            onClick = onClearRequest,
             modifier = Modifier
                 .align(Alignment.TopEnd)
                 .size(24.dp)

@@ -8,6 +8,7 @@ import android.content.SharedPreferences
 import android.net.Uri
 import android.util.Log
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
 import androidx.compose.ui.platform.Clipboard
 import kotlinx.coroutines.launch
 import androidx.lifecycle.AndroidViewModel
@@ -33,10 +34,12 @@ import com.fpf.smartscan.core.media.shareMediaMulti
 import com.fpf.smartscan.core.models.ModelRepository
 import com.fpf.smartscan.core.search.SearchEngine
 import com.fpf.smartscan.core.search.MediaRequest
+import com.fpf.smartscan.core.search.ParsedQuery
 import com.fpf.smartscan.core.search.getRecentSearches
 import com.fpf.smartscan.core.search.saveRecentSearches
 import com.fpf.smartscan.core.search.updateFilter
 import com.fpf.smartscan.core.tag.Tag
+import com.fpf.smartscan.ui.shared.state.SelectionState
 import com.fpf.smartscan.ui.utils.SelectionUtils
 import com.fpf.smartscansdk.core.embeddings.FileEmbeddingStore
 import com.fpf.smartscansdk.ml.models.ModelAssetSource
@@ -77,31 +80,40 @@ class SearchViewModel(
         private const val RECENT_SEARCHES_LIMIT = 10
     }
 
-    private data class ParsedQuery(
-        val tag: String?,
-        val isDescriptionSearch: Boolean,
-        val query: String
-    )
 
-    private val textEmbedder  = ClipTextEmbedder(ModelAssetSource.Resource(application.resources, R.raw.clip_text_encoder_quant), vocabSource = ModelAssetSource.Resource(application.resources, R.raw.vocab), mergesSource = ModelAssetSource.Resource(application.resources, R.raw.merges))
-    private val imageEmbedder = ClipImageEmbedder(ModelAssetSource.Resource(application.resources, R.raw.clip_image_encoder_quant))
+    private val textEmbedder = ClipTextEmbedder(
+        ModelAssetSource.Resource(
+            application.resources,
+            R.raw.clip_text_encoder_quant
+        ),
+        vocabSource = ModelAssetSource.Resource(application.resources, R.raw.vocab),
+        mergesSource = ModelAssetSource.Resource(application.resources, R.raw.merges)
+    )
+    private val imageEmbedder = ClipImageEmbedder(
+        ModelAssetSource.Resource(
+            application.resources,
+            R.raw.clip_image_encoder_quant
+        )
+    )
 
     private val searchEngine = SearchEngine(
         dualEncoderVlm = Pair(textEmbedder, imageEmbedder),
-        imageEmbedStore=imageEmbedStore,
-        videoEmbedStore=videoEmbedStore,
-        imageConceptEmbedStore=imageConceptEmbedStore,
-        videoConceptEmbedStore=videoConceptEmbedStore,
-        modelRepository=modelRepository
+        imageEmbedStore = imageEmbedStore,
+        videoEmbedStore = videoEmbedStore,
+        imageConceptEmbedStore = imageConceptEmbedStore,
+        videoConceptEmbedStore = videoConceptEmbedStore,
+        modelRepository = modelRepository
     )
-    val allTags: StateFlow<List<Tag>> = tagManager.allTagsFlow.stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
+    val allTags: StateFlow<List<Tag>> =
+        tagManager.allTagsFlow.stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
 
-    private val defaultMediaType = when{
+    private val defaultMediaType = when {
         imageEmbedStore.exists && !videoEmbedStore.exists -> MediaType.IMAGE
         videoEmbedStore.exists && !imageEmbedStore.exists -> MediaType.VIDEO
         else -> MediaType.IMAGE
     }
-    private val _state = MutableStateFlow(SearchState(filter = BaseMediaFilter(mediaType = defaultMediaType)))
+    private val _state =
+        MutableStateFlow(SearchState(filter = BaseMediaFilter(mediaType = defaultMediaType)))
     val state: StateFlow<SearchState> = _state
     val searchFieldState: TextFieldState = TextFieldState()
     private var hasHandledExternalSearch = false
@@ -113,10 +125,10 @@ class SearchViewModel(
     val searchResults = _state
         .map { it.mediaRequest to it.sortBy }
         .distinctUntilChanged()
-        .flatMapLatest { (query, sortBy) ->
-            if(query == null){
+        .flatMapLatest { (request, sortBy) ->
+            if (request == null) {
                 flowOf(PagingData.empty())
-            }else {
+            } else {
                 Pager(
                     config = PagingConfig(
                         pageSize = 50,
@@ -126,7 +138,7 @@ class SearchViewModel(
                     ),
                     pagingSourceFactory = {
                         SearchPagingSource(
-                            query = query,
+                            request = request,
                             sortBy = sortBy,
                             mediaMetadataRepository = mediaMetadataRepository,
                         )
@@ -142,28 +154,28 @@ class SearchViewModel(
             _state
                 .map { it.mediaRequest }
                 .distinctUntilChanged()
-                .collectLatest { query -> query?.let { onMediaRequestChange(it) } }
+                .collectLatest {  onMediaRequestChange(it) }
         }
     }
 
-    fun onAction(action: SearchAction){
-        when(action){
+    fun onAction(action: SearchAction) {
+        when (action) {
             is SearchAction.ResetFilters -> resetFilters()
             is SearchAction.CopyResult -> copyItem(action.clipboard, action.context)
             is SearchAction.SetQueryImageAndSearch -> {
                 setQueryImage(action.image)
                 search()
             }
-            is SearchAction.RemoveUploadedImage -> removeUploadedImage()
+
             is SearchAction.SetEndDateFilter -> setEndDateFilter(action.date)
             is SearchAction.SetMediaTypeFilter -> setMediaTypeFilter(action.mediaType)
             is SearchAction.SetStartDateFilter -> setStartDateFilter(action.date)
             is SearchAction.ShareResults -> shareItems(action.context)
             is SearchAction.TagItems -> tagItems(action.tag)
-            is SearchAction.Search -> search(action.isDuplicateOnlySearch)
+            is SearchAction.Search -> search(action.duplicateOnlySearch)
             is SearchAction.ViewResult -> viewResult(action.item)
             is SearchAction.ToggleSelectedResult -> toggleSelectedResult(action.item)
-            is SearchAction.Reset -> reset()
+            is SearchAction.Reset -> reset(action.resetRequest)
             is SearchAction.ClearResultView -> clearResultView()
             is SearchAction.SetSelectAll -> setSelectAll(action.selectAll)
             is SearchAction.ToggleSelectionMode -> toggleSelectionMode()
@@ -178,10 +190,10 @@ class SearchViewModel(
         }
     }
 
-    fun externalSearch(intentSearchQuery: SemanticSearchQuery?){
-        if(intentSearchQuery == null || hasHandledExternalSearch) return
+    fun externalSearch(intentSearchQuery: SemanticSearchQuery?) {
+        if (intentSearchQuery == null || hasHandledExternalSearch) return
 
-        when(intentSearchQuery) {
+        when (intentSearchQuery) {
             is SemanticSearchQuery.Image -> {
                 setMediaTypeFilter(intentSearchQuery.mediaType)
                 setQueryImage(intentSearchQuery.uri)
@@ -191,113 +203,157 @@ class SearchViewModel(
 
             is SemanticSearchQuery.Text -> {
                 setMediaTypeFilter(intentSearchQuery.mediaType)
-                searchFieldState.edit { replace(0, searchFieldState.text.length, intentSearchQuery.text) }
+                searchFieldState.edit {
+                    replace(
+                        0,
+                        searchFieldState.text.length,
+                        intentSearchQuery.text
+                    )
+                }
                 search()
                 hasHandledExternalSearch = true
             }
         }
     }
 
-    fun handleQueryEvent(event: SearchEvent){
-        if(event.type !in setOf(SearchEventType.TEXT_QUERY, SearchEventType.IMAGE_QUERY)) return
-        if (event.success){
-            when(event.type){
+    fun handleQueryEvent(event: SearchEvent) {
+        if (event.type !in setOf(SearchEventType.TEXT_QUERY, SearchEventType.IMAGE_QUERY)) return
+        if (event.success) {
+            when (event.type) {
                 SearchEventType.TEXT_QUERY -> {
                     val model = ModelName.CLIP_VIT_B_32_TEXT
-                    val modelToCheck =  ModelName.CLIP_VIT_B_32_IMAGE
+                    val modelToCheck = ModelName.CLIP_VIT_B_32_IMAGE
                     modelRepository.updateModelLastUsage(model, System.currentTimeMillis())
-                    if(modelRepository.shouldShutdownModel(modelToCheck, MODEL_SHUTDOWN_DURATION_THRESHOLD)) imageEmbedder.closeSession()
+                    if (modelRepository.shouldShutdownModel(
+                            modelToCheck,
+                            MODEL_SHUTDOWN_DURATION_THRESHOLD
+                        )
+                    ) imageEmbedder.closeSession()
                 }
+
                 SearchEventType.IMAGE_QUERY -> {
                     val model = ModelName.CLIP_VIT_B_32_IMAGE
-                    val modelToCheck =  ModelName.CLIP_VIT_B_32_TEXT
+                    val modelToCheck = ModelName.CLIP_VIT_B_32_TEXT
                     modelRepository.updateModelLastUsage(model, System.currentTimeMillis())
-                    if(modelRepository.shouldShutdownModel(modelToCheck, MODEL_SHUTDOWN_DURATION_THRESHOLD)) textEmbedder.closeSession()
+                    if (modelRepository.shouldShutdownModel(
+                            modelToCheck,
+                            MODEL_SHUTDOWN_DURATION_THRESHOLD
+                        )
+                    ) textEmbedder.closeSession()
                 }
+
                 else -> {}
             }
         }
     }
 
-    fun handleAutoCompletionCheck(query: CharSequence, substringEnd: Int, startWithHashtag: Boolean =  true): List<String>{
-        return tagManager.checkAutoCompletion(query, substringEnd, allTags.value.map{it.name}, startWithHashtag)
+    fun handleAutoCompletionCheck(
+        query: CharSequence,
+        substringEnd: Int,
+        startWithHashtag: Boolean = true
+    ): List<String> {
+        return tagManager.checkAutoCompletion(
+            query,
+            substringEnd,
+            allTags.value.map { it.name },
+            startWithHashtag
+        )
     }
 
-    fun onSelectAutoCompleteResult(tag: String){
+    fun onSelectAutoCompleteResult(tag: String) {
         searchFieldState.edit { replace(0, searchFieldState.text.length, "#$tag ") }
     }
 
-    private fun clearSelection() = _state.update{it.copy(selection = SelectionUtils.clearSelection(it.selection))}
-    private fun resetSelection() = _state.update{it.copy(selection = SelectionUtils.resetSelection(it.selection))}
+
+    private fun clearSelection() = _state.update { it.copy(selection = SelectionUtils.clearSelection(it.selection)) }
+
+    private fun resetSelection() = _state.update { it.copy(selection = SelectionUtils.resetSelection(it.selection)) }
+
     private fun toggleSelectionMode() = _state.update { it.copy(selection = SelectionUtils.toggleSelectionMode(it.selection)) }
 
-    private fun reset(){
-        _state.update{ it.copy(
-            resultToView = null,
-            error = null,
-            totalResults=null,
-        ) }
+
+    private fun clearTextQuery(){
+        searchFieldState.clearText()
     }
 
-    private fun search(isDuplicateOnlySearch: Boolean = false){
+    private fun clearImageQuery(){
+        setQueryImage(null)
+    }
+    private fun reset(resetRequest: Boolean = false) {
+        _state.update { state ->
+            if (resetRequest) {
+                when (state.mediaRequest) {
+                    is MediaRequest.SemanticTextSearch -> clearTextQuery()
+                    is MediaRequest.SemanticImageSearch -> clearImageQuery()
+                    else -> Unit
+                }
+            }
+            state.copy(
+                selection = SelectionState(),
+                resultToView = null,
+                error = null,
+                totalResults = if (resetRequest) null else state.totalResults,
+                mediaRequest = if (resetRequest) null else state.mediaRequest
+            )
+        }
+    }
+
+    private fun search(duplicatesSearch: Boolean = false) {
         reset()
         _state.update { it.copy(loading = true) }
 
         viewModelScope.launch(Dispatchers.Default) {
             try {
-                val query = searchFieldState.text.toString()
-                val parsedQuery = parseTextQuery(query)
-                val tag = parsedQuery.tag?.let {tagManager.getTagByName(it)}
-
-                tag?.let{ tag ->
-                    tagManager.updateLastUsage(tag.name)
-                }
+                val parsedQuery = parseTextQuery(searchFieldState.text.toString())
+                val tag = parsedQuery.tag
                 // Persist last request
+                val currentState = _state.value
                 val mediaRequest: MediaRequest? = when {
-                    isDuplicateOnlySearch -> duplicatesSearch()
-                    parsedQuery.query.isBlank() && tag != null -> tagOnlySearch(tag)
-                    _state.value.queryImage != null -> semanticImageSearch(_state.value.queryImage!!)
+                    currentState.queryImage != null -> semanticImageSearch(currentState.queryImage)
                     searchFieldState.text.toString().isNotBlank() -> semanticTextSearch(parsedQuery)
+                    duplicatesSearch && searchFieldState.text.toString().isBlank() -> duplicatesSearch()
+
+                    parsedQuery.query.isBlank() && tag != null -> tagOnlySearch(tag)
                     else -> null
                 }
-                mediaRequest?.let { q -> _state.update { it.copy(mediaRequest = q) }}
+                Log.d(TAG, "mediaRequest=$mediaRequest")
+                _state.update { it.copy(mediaRequest = mediaRequest) }
 
-            }catch (e: Exception) {
+            } catch (e: Exception) {
                 Log.e(TAG, "$e")
-                _state.update{it.copy(error = getApplication<Application>().getString(R.string.search_error_unknown))}
+                _state.update { it.copy(error = getApplication<Application>().getString(R.string.search_error_unknown)) }
             } finally {
-                _state.update{it.copy(loading = false)}
+                _state.update { it.copy(loading = false) }
             }
         }
     }
 
-    private fun tagOnlySearch(tag: Tag): MediaRequest.TagOnly{
+    private fun tagOnlySearch(tag: Tag): MediaRequest.TagOnly {
         val currentState = _state.value
-        val query = MediaRequest.TagOnly(tag=tag, filter = currentState.filter)
+        val query = MediaRequest.TagOnly(tag = tag, filter = currentState.filter)
         return query
     }
 
-    private fun duplicatesSearch(): MediaRequest.DuplicatesOnly{
+    private fun duplicatesSearch(): MediaRequest.DuplicatesOnly {
         val currentState = _state.value
-        val filter = currentState.filter.copy(isDuplicate=true)
+        val filter = currentState.filter.copy(isDuplicate = true)
         val query = MediaRequest.DuplicatesOnly(filter = filter)
         return query
     }
 
-    private suspend fun semanticTextSearch(parsedQuery: ParsedQuery): MediaRequest.SemanticSearch {
+    private suspend fun semanticTextSearch(parsedQuery: ParsedQuery): MediaRequest.SemanticTextSearch {
         val currentState = _state.value
-        val tag = parsedQuery.tag?.let {tagManager.getTagByName(parsedQuery.tag)}
 
-        val filterIds =  tag?.let { t ->
-                getMediaMatchingTag(
-                    t.name,
-                    currentState.mediaType,
-                    currentState.filter.startDate,
-                    currentState.filter.endDate
-                )
+        val filterIds = parsedQuery.tag?.let { t ->
+            getMediaMatchingTag(
+                t.name,
+                currentState.mediaType,
+                currentState.filter.startDate,
+                currentState.filter.endDate
+            )
         }
         val searchQuery = SemanticSearchQuery.Text(
-            text = searchFieldState.text.toString(),
+            text = parsedQuery.query,
             isDescriptionSearch = parsedQuery.isDescriptionSearch,
             mediaType = currentState.mediaType,
             startDate = currentState.filter.startDate,
@@ -306,10 +362,11 @@ class SearchViewModel(
         )
         val results = searchEngine.search(getApplication(), searchQuery)
         addRecentSearch(searchQuery.text)
-        return handleSemanticSearchResult( results, SearchEventType.TEXT_QUERY, tag)
+        _event.emit(SearchEvent(SearchEventType.TEXT_QUERY, success = true))
+        return MediaRequest.SemanticTextSearch(ids = results, filter = currentState.filter, parsedQuery = parsedQuery)
     }
 
-    private suspend fun semanticImageSearch(image: Uri): MediaRequest.SemanticSearch {
+    private suspend fun semanticImageSearch(image: Uri): MediaRequest.SemanticImageSearch {
         val currentState = _state.value
         val searchQuery = SemanticSearchQuery.Image(
             uri = image,
@@ -319,51 +376,56 @@ class SearchViewModel(
         )
         val results = searchEngine.search(getApplication(), searchQuery)
         _event.emit(SearchEvent(SearchEventType.IMAGE_QUERY, success = true))
-        return handleSemanticSearchResult( results, SearchEventType.IMAGE_QUERY, null)
+        return MediaRequest.SemanticImageSearch(
+            ids = results,
+            filter = currentState.filter,
+            uri = image
+        )
     }
 
-    private fun parseTextQuery(query: String): ParsedQuery{
+    private suspend fun semanticSearch(query: MediaRequest.SemanticSearch) {
+        when(query){
+            is MediaRequest.SemanticImageSearch -> semanticImageSearch(query.uri)
+            is MediaRequest.SemanticTextSearch ->  semanticTextSearch(query.parsedQuery)
+
+        }
+    }
+
+    private suspend fun parseTextQuery(query: String): ParsedQuery {
         val regex = Regex("""^\s*#([a-zA-Z0-9_]+)""")
         val match = regex.find(query)
-        val tag = match?.groupValues?.get(1)
+        val tagName = match?.groupValues?.get(1)
         val actualQueryStart = match?.range?.last?.plus(1) ?: 0
         var actualQuery = query.substring(actualQueryStart).trim()
-        val isDescriptionSearch = if (actualQuery.startsWith(SemanticSearchQuery.DESCRIPTION_SEARCH_PREFIX)) {
-            actualQuery = actualQuery.removePrefix(SemanticSearchQuery.DESCRIPTION_SEARCH_PREFIX).trim()
-            true
-        } else {
-            false
-        }
+        val isDescriptionSearch =
+            if (actualQuery.startsWith(SemanticSearchQuery.DESCRIPTION_SEARCH_PREFIX)) {
+                actualQuery =
+                    actualQuery.removePrefix(SemanticSearchQuery.DESCRIPTION_SEARCH_PREFIX).trim()
+                true
+            } else {
+                false
+            }
+
+        val tag = tagName?.let { tagManager.getTagByName(it) }
+
         return ParsedQuery(tag, isDescriptionSearch, actualQuery)
     }
 
-    private suspend fun handleSemanticSearchResult( queryResults: List<Long>, event: SearchEventType, tag: Tag?): MediaRequest.SemanticSearch {
-        val currentState = _state.value
-        _event.emit(SearchEvent(event, success = true))
-        return MediaRequest.SemanticSearch(ids=queryResults, filter = currentState.filter, tag = tag)
-
-    }
-
-    private suspend fun onMediaRequestChange(mediaRequest: MediaRequest){
-        val total = countTotalResults(mediaRequest)
+    private suspend fun onMediaRequestChange(mediaRequest: MediaRequest?) {
+        val total = mediaRequest?. let {countTotalResults(mediaRequest)}
         _state.update { it.copy(totalResults = total) }
     }
-
-    private fun refreshSemanticSearch(query: MediaRequest.SemanticSearch) {
-        search(isDuplicateOnlySearch = query.filter.isDuplicate == true)
-    }
-
     private suspend fun countTotalResults(mediaRequest: MediaRequest): Int{
         return when(mediaRequest){
             is MediaRequest.DuplicatesOnly ->  mediaMetadataRepository.count(
                 mediaType = mediaRequest.filter.mediaType,
-                isDuplicate = mediaRequest.filter.isDuplicate,
+                isDuplicate = true, // override
                 startDate = mediaRequest.filter.startDate,
                 endDate = mediaRequest.filter.endDate
             )
-            is MediaRequest.SemanticSearch -> if(mediaRequest.tag != null ) {
+            is MediaRequest.SemanticSearch -> if(mediaRequest is MediaRequest.SemanticTextSearch && mediaRequest.parsedQuery.tag != null ){
                 mediaMetadataRepository.countByTag(
-                    tagId=mediaRequest.tag!!.id,
+                    tagId=mediaRequest.parsedQuery.tag!!.id,
                     mediaIds = mediaRequest.ids,
                     mediaType = mediaRequest.filter.mediaType,
                     isDuplicate = mediaRequest.filter.isDuplicate,
@@ -393,9 +455,15 @@ class SearchViewModel(
     private fun viewResult(item: MediaItem){
         if(!canOpenUri(getApplication(), item.uri)){
             _state.update { currentState ->
-                if(currentState.mediaRequest is MediaRequest.SemanticSearch){
-                    val resultIds = currentState.mediaRequest.ids.filter{it != item.id}
-                    val updated =  currentState.mediaRequest.copy(ids = resultIds)
+                val request = currentState.mediaRequest
+                if (request is MediaRequest.SemanticSearch) {
+                    val resultIds = request.ids.filter { it != item.id }
+
+                    val updated = when (request) {
+                        is MediaRequest.SemanticTextSearch -> request.copy(ids = resultIds)
+                        is MediaRequest.SemanticImageSearch -> request.copy(ids = resultIds)
+                    }
+
                     currentState.copy(mediaRequest = updated)
                 }else{
                     currentState
@@ -425,21 +493,19 @@ class SearchViewModel(
     private fun updateFilter(transform: (BaseMediaFilter) -> BaseMediaFilter) {
         _state.update { state ->
             val filter = transform(state.filter)
-
             if (filter == state.filter) return@update state
 
+            // Atomic
             state.copy(
                 filter = filter,
                 mediaRequest = state.mediaRequest?.updateFilter(filter)
             )
         }
 
-        val query = _state.value.mediaRequest
+        val updatedRequest = _state.value.mediaRequest
 
-        if (query is MediaRequest.SemanticSearch) {
-            viewModelScope.launch {
-                refreshSemanticSearch(query)
-            }
+        if (updatedRequest is MediaRequest.SemanticSearch) {
+            viewModelScope.launch { semanticSearch(updatedRequest) }
         }
     }
 
@@ -459,11 +525,6 @@ class SearchViewModel(
     }
     private fun resetFilters() = updateFilter { BaseMediaFilter(mediaType = defaultMediaType) }
 
-
-    private fun removeUploadedImage(){
-        reset()
-        setQueryImage(null)
-    }
 
     private fun copyItem(clipboard: Clipboard, context: Context){
         viewModelScope.launch {
@@ -508,17 +569,17 @@ class SearchViewModel(
 
     private suspend fun getAllResults(): MutableSet<MediaItem> {
         val currentState = _state.value
-        val allResults = when(val query = currentState.mediaRequest){
+        val allResults = when(val request = currentState.mediaRequest){
             is MediaRequest.DuplicatesOnly -> mediaMetadataRepository.get(
                 mediaType=currentState.mediaType,
                 isDuplicate = true,
                 startDate = currentState.filter.startDate,
                 endDate = currentState.filter.endDate
             )
-            is MediaRequest.SemanticSearch -> if(query.tag != null){
+            is MediaRequest.SemanticSearch -> if(request is MediaRequest.SemanticTextSearch && request.parsedQuery.tag != null){
                 mediaMetadataRepository.getByTag(
-                    tagId = query.tag!!.id,
-                    mediaIds = query.ids,
+                    tagId = request.parsedQuery.tag!!.id,
+                    mediaIds = request.ids,
                     mediaType=currentState.mediaType,
                     isDuplicate = currentState.filter.isDuplicate,
                     startDate = currentState.filter.startDate,
@@ -526,7 +587,7 @@ class SearchViewModel(
                 )
             }else{
                 mediaMetadataRepository.getByIds(
-                    mediaIds = query.ids,
+                    mediaIds = request.ids,
                     type=currentState.mediaType,
                     isDuplicate = currentState.filter.isDuplicate,
                     startDate = currentState.filter.startDate,
@@ -534,7 +595,7 @@ class SearchViewModel(
                 )
             }
             is MediaRequest.TagOnly -> mediaMetadataRepository.getByTag(
-                tagId = query.tag.id,
+                tagId = request.tag.id,
                 mediaType=currentState.mediaType,
                 isDuplicate = currentState.filter.isDuplicate,
                 startDate = currentState.filter.startDate,

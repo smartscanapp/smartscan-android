@@ -6,11 +6,11 @@ import com.fpf.smartscan.core.search.MediaRequest
 import com.fpf.smartscan.core.search.SortBy
 
 class SearchPagingSource(
-    private val query: MediaRequest,
+    private val request: MediaRequest,
     private val mediaMetadataRepository: MediaMetadataRepository,
     sortBy: SortBy = SortBy.Date(),
     ) : MediaItemPagingSource(
-    filter = query.filter,
+    filter = request.filter,
     sortBy = sortBy
 ) {
 
@@ -25,15 +25,15 @@ class SearchPagingSource(
             "Media type must be provided"
         }
 
-        return when(query) {
+        return when(request) {
             is MediaRequest.SemanticSearch  -> {
-                val pageIds = query.ids
+                val pageIds = request.ids
                     .drop(offset)
                     .take(pageSize)
 
-                val items = if(query.tag != null ){
+                val items = if(request is MediaRequest.SemanticTextSearch && request.parsedQuery.tag != null ){
                     mediaMetadataRepository.getByTag(
-                        tagId = query.tag.id,
+                        tagId = request.parsedQuery.tag.id,
                         mediaIds = pageIds,
                         mediaType = filter.mediaType,
                         isDuplicate = filter.isDuplicate,
@@ -49,7 +49,7 @@ class SearchPagingSource(
                         endDate = filter.endDate,
                     )
                 }
-                val nextKey = if (offset + pageIds.size < query.ids.size) {
+                val nextKey = if (offset + pageIds.size < request.ids.size) {
                     (offset / pageSize) + 1
                 } else {
                     null
@@ -63,7 +63,7 @@ class SearchPagingSource(
 
             is MediaRequest.TagOnly -> {
                 val items = mediaMetadataRepository.getByTag(
-                    tagId = query.tag.id,
+                    tagId = request.tag.id,
                     mediaType = filter.mediaType,
                     startDate = filter.startDate,
                     endDate = filter.endDate,
