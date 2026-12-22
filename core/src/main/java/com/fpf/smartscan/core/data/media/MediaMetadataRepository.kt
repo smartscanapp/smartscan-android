@@ -70,7 +70,7 @@ class MediaMetadataRepository(
         isTrashed: Boolean? = false,
         isDuplicate: Boolean? = null,
         mediaIds: List<Long>? = null,
-    ): List<Long> = if (!mediaIds.isNullOrEmpty()) {
+    ): List<Long> = if (mediaIds != null) {
         dao.getIds(mediaIds, type, isTrashed = isTrashed, isDuplicate = isDuplicate)
     } else {
         dao.getIds(type, isTrashed = isTrashed, isDuplicate = isDuplicate)
@@ -115,7 +115,7 @@ class MediaMetadataRepository(
         startDate: Long? = null,
         endDate: Long? = null,
         isDuplicate: Boolean? = null,
-    ): List<MediaMetadata> = if(!mediaIds.isNullOrEmpty()){
+    ): List<MediaMetadata> = if(mediaIds != null){
         dao.getByTag(
             tagId=tagId,
             mediaIds=mediaIds,
@@ -254,7 +254,7 @@ class MediaMetadataRepository(
         isDuplicate: Boolean? = null,
         startDate: Long? = null,
         endDate: Long?= null
-    ): Int = if(!mediaIds.isNullOrEmpty()){
+    ): Int = if(mediaIds != null){
         dao.count(
             mediaIds=mediaIds,
             mediaType=mediaType,
@@ -281,7 +281,7 @@ class MediaMetadataRepository(
         isDuplicate: Boolean? = null,
         startDate: Long? = null,
         endDate: Long?= null
-    ): Int = if(!mediaIds.isNullOrEmpty()){
+    ): Int = if(mediaIds != null){
         dao.countByTag(
             tagId=tagId,
             mediaIds=mediaIds,
