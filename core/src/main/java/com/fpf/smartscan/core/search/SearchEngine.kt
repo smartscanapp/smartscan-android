@@ -41,15 +41,14 @@ class SearchEngine(
 
     private val miniLmTextEmbedder by lazy {modelRepository.getMiniLmTextEmbedder()}
 
-    suspend fun search(context: Context, searchQuery: SearchQuery): List<Long>{
+    suspend fun search(context: Context, searchQuery: SemanticSearchQuery): List<Long>{
         try {
-            require(searchQuery.filter.mediaType != null){"Media type is require"} // TODO: null searches both?
-            val store = getStore(searchQuery.filter.mediaType!!)
+            val store = getStore(searchQuery.mediaType)
             if(!store.exists) return emptyList()
 
             return when(searchQuery) {
-                is SearchQuery.ImageQuery -> imageSearch(context, searchQuery)
-                is SearchQuery.TextQuery -> textSearch(searchQuery)
+                is SemanticSearchQuery.Image -> imageSearch(context, searchQuery)
+                is SemanticSearchQuery.Text -> textSearch(searchQuery)
             }
         }catch (e: Exception) {
             Log.e(TAG, "Search engine error", e)
@@ -57,39 +56,38 @@ class SearchEngine(
         }
     }
 
-    private suspend fun textSearch(searchQuery: SearchQuery.TextQuery): List<Long> {
+    private suspend fun textSearch(searchQuery: SemanticSearchQuery.Text): List<Long> {
         val query = searchQuery.text
         if (query.isBlank()) {
             return emptyList()
         }
-        require(searchQuery.filter.mediaType != null){"Media type is require"} // TODO: null searches both?
 
         val scores = if(searchQuery.isDescriptionSearch){
             if(!miniLmTextEmbedder.isInitialized()) miniLmTextEmbedder.initialize()
             val stQueryEmbed = miniLmTextEmbedder.embed(query).toQInt8Embed()
-            val stStore = getStStore(searchQuery.filter.mediaType)
+            val stStore = getStStore(searchQuery.mediaType)
             val stQueryResult = stStore.query(
                 stQueryEmbed,
                 topK = Int.MAX_VALUE,
                 threshold = stSimThreshold,
-                ids=searchQuery.filter.ids.toSet(),
-                startDate = searchQuery.filter.startDate,
-                endDate = searchQuery.filter.endDate,
+                ids=searchQuery.ids?.toSet()?: emptySet(),
+                startDate = searchQuery.startDate,
+                endDate = searchQuery.endDate,
                 includeSims = true
             )
             stQueryResult.toSimsMap()
         }else {
             if(!dualEngineVlmTextEmbedder.isInitialized()) dualEngineVlmTextEmbedder.initialize()
             val queryEmbed = dualEngineVlmTextEmbedder.embed(query).toQInt8Embed()
-            val vlmStore = getStore(searchQuery.filter.mediaType)
+            val vlmStore = getStore(searchQuery.mediaType)
 
             val queryResult = vlmStore.query(
                 queryEmbed,
                 topK=Int.MAX_VALUE,
                 threshold = vlmTextSimThreshold,
-                ids=searchQuery.filter.ids.toSet(),
-                startDate = searchQuery.filter.startDate,
-                endDate = searchQuery.filter.endDate,
+                ids=searchQuery.ids?.toSet()?: emptySet(),
+                startDate = searchQuery.startDate,
+                endDate = searchQuery.endDate,
                 includeSims = true
             )
 
@@ -105,8 +103,8 @@ class SearchEngine(
                     topK = vlmSims.keys.size,
                     threshold = 0f,
                     ids=vlmSims.keys,
-                    startDate = searchQuery.filter.startDate,
-                    endDate = searchQuery.filter.endDate,
+                    startDate = searchQuery.startDate,
+                    endDate = searchQuery.endDate,
                     includeSims = true
                 )
 
@@ -125,15 +123,14 @@ class SearchEngine(
         return scores.filter{it.value >= cutOffScore}.keys.toList()
     }
 
-    private suspend fun imageSearch(context: Context, searchQuery: SearchQuery.ImageQuery): List<Long> {
+    private suspend fun imageSearch(context: Context, searchQuery: SemanticSearchQuery.Image): List<Long> {
         if(!dualEngineVlmImageEmbedder.isInitialized()) dualEngineVlmImageEmbedder.initialize()
-        require(searchQuery.filter.mediaType != null){"Media type is require"} // TODO: null searches both?
 
         val bitmap = getBitmapFromUri(context, searchQuery.uri, ClipImageEmbedder.IMAGE_SIZE_X)
         val queryEmbed= dualEngineVlmImageEmbedder.embed(bitmap).toQInt8Embed()
 
-        val store = getStore(searchQuery.filter.mediaType)
-        val queryResult = store.query(queryEmbed, Int.MAX_VALUE, vlmImageSimThreshold, ids= searchQuery.filter.ids.toSet(), startDate = searchQuery.filter.startDate, endDate = searchQuery.filter.endDate, includeSims = true)
+        val store = getStore(searchQuery.mediaType)
+        val queryResult = store.query(queryEmbed, Int.MAX_VALUE, vlmImageSimThreshold, ids= searchQuery.ids?.toSet()?: emptySet(), startDate = searchQuery.startDate, endDate = searchQuery.endDate, includeSims = true)
         val vlmSims = queryResult.toSimsMap()
         val cutOffScore = calculateRelevanceCutoff(vlmSims.values.map{it.toDouble()})
         return vlmSims.filter{it.value >= cutOffScore}.keys.toList()
