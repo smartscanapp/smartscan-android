@@ -1,7 +1,8 @@
 package com.fpf.smartscan.core.media
 
-data class MediaFilter(
-    val mediaType: MediaType? = null,
-    val isDuplicate: Boolean? = null,
-    val showHidden: Boolean? = false,
-    )
+interface MediaFilter {
+    val mediaType: MediaType?
+    val showHidden: Boolean?
+    val startDate: Long?
+    val endDate: Long?
+}

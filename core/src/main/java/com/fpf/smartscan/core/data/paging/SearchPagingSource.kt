@@ -2,16 +2,15 @@ package com.fpf.smartscan.core.data.paging
 
 import com.fpf.smartscan.core.data.media.MediaMetadataRepository
 import com.fpf.smartscan.core.media.MediaFilter
-import com.fpf.smartscan.core.media.MediaMetadata
+import com.fpf.smartscan.core.search.MediaRequest
 import com.fpf.smartscan.core.search.SortBy
 
 class SearchPagingSource(
-    private val resultIds: List<Long>,
-    filter: MediaFilter = MediaFilter(),
-    sortBy: SortBy = SortBy.Date(),
+    private val request: MediaRequest,
     private val mediaMetadataRepository: MediaMetadataRepository,
-) : MediaItemPagingSource(
-    filter = filter,
+    sortBy: SortBy = SortBy.Date(),
+    ) : MediaItemPagingSource(
+    filter = request.filter,
     sortBy = sortBy
 ) {
 
@@ -20,43 +19,90 @@ class SearchPagingSource(
         sortBy: SortBy,
         pageSize: Int,
         offset: Int
-    ): List<MediaMetadata> {
+    ): MediaPage {
 
-        val activeResultIds = when (filter.isDuplicate) {
-            null -> resultIds
-            else -> {
-                val duplicateIds = mediaMetadataRepository.getIds(
-                    mediaIds = resultIds,
-                    type = filter.mediaType,
-                    isDuplicate = true
-                ).toSet()
+        require(filter.mediaType != null) {
+            "Media type must be provided"
+        }
 
-                // filter intentionally used to preserve semantic ordering of resultIds
-                if (filter.isDuplicate) {
-                    resultIds.filter { it in duplicateIds }
-                } else {
-                    resultIds.filterNot { it in duplicateIds }
+        return when(request) {
+            is MediaRequest.SemanticSearch  -> {
+                val pageIds = request.ids
+                    .drop(offset)
+                    .take(pageSize)
+
+                val items = if(request is MediaRequest.SemanticTextSearch && request.parsedQuery.tag != null ){
+                    mediaMetadataRepository.getByTag(
+                        tagId = request.parsedQuery.tag.id,
+                        mediaIds = pageIds,
+                        mediaType = filter.mediaType,
+                        isDuplicate = false,
+                        startDate = filter.startDate,
+                        endDate = filter.endDate,
+                    )
+                }else{
+                    mediaMetadataRepository.getByIds(
+                        mediaIds = pageIds,
+                        type = filter.mediaType,
+                        isDuplicate = false,
+                        startDate = filter.startDate,
+                        endDate = filter.endDate,
+                    )
                 }
+                val nextKey = if (offset + pageIds.size < request.ids.size) {
+                    (offset / pageSize) + 1
+                } else {
+                    null
+                }
+
+                MediaPage(
+                    items = items,
+                    nextKey = nextKey
+                )
+            }
+
+            is MediaRequest.TagOnly -> {
+                val items = mediaMetadataRepository.getByTag(
+                    tagId = request.tag.id,
+                    mediaType = filter.mediaType,
+                    startDate = filter.startDate,
+                    endDate = filter.endDate,
+                    offset = offset,
+                    limit = pageSize
+                )
+
+                val nextKey = if (items.size == pageSize) {
+                    (offset / pageSize) + 1
+                } else {
+                    null
+                }
+                MediaPage(
+                    items = items,
+                    nextKey =nextKey
+                )
+            }
+
+            is MediaRequest.DuplicatesOnly -> {
+                val items = mediaMetadataRepository.get(
+                    mediaType = filter.mediaType,
+                    isDuplicate = true,
+                    startDate = filter.startDate,
+                    endDate = filter.endDate,
+                    offset = offset,
+                    limit = pageSize
+                )
+
+                val nextKey = if (items.size == pageSize) {
+                    (offset / pageSize) + 1
+                } else {
+                    null
+                }
+
+                MediaPage(
+                    items = items,
+                    nextKey = nextKey
+                )
             }
         }
-
-        val pageIds = activeResultIds
-            .drop(offset)
-            .take(pageSize + 1)
-
-        if (pageIds.isEmpty()) {
-            return emptyList()
-        }
-
-
-        require(filter.mediaType != null ){"Media type must be provided"}
-
-        val items = mediaMetadataRepository.getByIds(
-            mediaIds = pageIds,
-            type = filter.mediaType,
-        )
-        val itemsById = items.associateBy { it.id }
-
-        return pageIds.mapNotNull(itemsById::get)
     }
 }

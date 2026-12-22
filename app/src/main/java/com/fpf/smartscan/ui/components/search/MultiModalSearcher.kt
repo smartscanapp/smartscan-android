@@ -26,8 +26,7 @@ fun MultiModalSearcher(
     onPasteImage: (Uri) -> Unit,
     onSearch: () -> Unit,
     onUploadImage: () -> Unit,
-    onRemoveUploadedImage: () -> Unit,
-    onClearResults: () -> Unit,
+    onClearRequest: () -> Unit,
     onFocusedChange: ((focused: Boolean) -> Unit)? = null
 ) {
     Column(
@@ -42,7 +41,7 @@ fun MultiModalSearcher(
                 imageSize = 110.dp,
                 loading = loading,
                 onSearch = onSearch,
-                onRemoveImage = onRemoveUploadedImage
+                onClearRequest = onClearRequest
             )
         } else {
             SearchBar(
@@ -51,7 +50,7 @@ fun MultiModalSearcher(
                 placeholders = searchBarPlaceholders,
                 onSearch = onSearch,
                 onPasteImage = onPasteImage,
-                onClearResults = onClearResults,
+                onClearRequest = onClearRequest,
                 onFocusedChange = onFocusedChange,
                 leadingIcon = {
                     IconButton(

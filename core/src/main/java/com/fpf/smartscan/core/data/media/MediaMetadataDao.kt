@@ -24,19 +24,60 @@ interface MediaMetadataDao {
             AND (:mediaType IS NULL OR type = :mediaType)
             AND isTrashed = :isTrashed
             AND (:isDuplicate IS NULL OR isDuplicate = :isDuplicate)
+            AND (:startDate IS NULL OR dateAdded >= :startDate)
+            AND (:endDate IS NULL OR dateAdded <= :endDate)
             """
     )
-    suspend fun getByIds(mediaIds: List<Long>, mediaType: MediaType?, isTrashed: Boolean, isDuplicate: Boolean?): List<MediaMetadataEntity>
+    suspend fun getByIds(
+        mediaIds: List<Long>,
+        mediaType: MediaType?,
+        isTrashed: Boolean,
+        isDuplicate: Boolean?,
+        startDate: Long?,
+        endDate: Long?,
+    ): List<MediaMetadataEntity>
+
 
     @Query("""
         SELECT * 
         FROM media_metadata 
-        WHERE (:type IS NULL OR type = :type)
+        WHERE (:mediaType IS NULL OR type = :mediaType)
             AND isTrashed = :isTrashed
             AND (:isDuplicate IS NULL OR isDuplicate = :isDuplicate)
+            AND (:startDate IS NULL OR dateAdded >= :startDate)
+            AND (:endDate IS NULL OR dateAdded <= :endDate)
+        LIMIT :limit OFFSET :offset
+
             """
     )
-    suspend fun get(type: MediaType?, isTrashed: Boolean, isDuplicate: Boolean?): List<MediaMetadataEntity>
+    suspend fun get(
+        limit: Int,
+        offset: Int,
+        mediaType: MediaType?,
+        isTrashed: Boolean,
+        isDuplicate: Boolean?,
+        startDate: Long?,
+        endDate: Long?,
+    ): List<MediaMetadataEntity>
+
+
+    @Query("""
+        SELECT * 
+        FROM media_metadata 
+        WHERE (:mediaType IS NULL OR type = :mediaType)
+            AND isTrashed = :isTrashed
+            AND (:isDuplicate IS NULL OR isDuplicate = :isDuplicate)
+            AND (:startDate IS NULL OR dateAdded >= :startDate)
+            AND (:endDate IS NULL OR dateAdded <= :endDate)
+            """
+    )
+    suspend fun get(
+        mediaType: MediaType?,
+        isTrashed: Boolean,
+        isDuplicate: Boolean?,
+        startDate: Long?,
+        endDate: Long?,
+    ): List<MediaMetadataEntity>
 
     @Query("""
         SELECT id 
@@ -74,15 +115,42 @@ interface MediaMetadataDao {
     )
     suspend fun getUnclusteredItemIds(): List<MediaIdType>
 
+
     @Query("""
     SELECT COUNT(*)
     FROM media_metadata
     WHERE id IN (:mediaIds)
-      AND type = :type
-      AND isDuplicate = 1
-      AND isTrashed = 0
+        AND( isTrashed = :isTrashed)
+        AND (:mediaType IS NULL OR type = :mediaType)
+        AND (:isDuplicate IS NULL OR isDuplicate = :isDuplicate)
+        AND (:startDate IS NULL OR dateAdded >= :startDate)
+        AND (:endDate IS NULL OR dateAdded <= :endDate)
 """)
-    suspend fun countDuplicatesByIds(mediaIds: List<Long>, type: MediaType): Int
+    suspend fun count(
+        mediaIds: List<Long>,
+        mediaType: MediaType?,
+        isTrashed: Boolean,
+        isDuplicate: Boolean?,
+        startDate: Long?,
+        endDate: Long?,
+    ): Int
+
+    @Query("""
+    SELECT COUNT(*)
+    FROM media_metadata
+    WHERE isTrashed = :isTrashed
+        AND (:mediaType IS NULL OR type = :mediaType)
+        AND (:isDuplicate IS NULL OR isDuplicate = :isDuplicate)
+        AND (:startDate IS NULL OR dateAdded >= :startDate)
+        AND (:endDate IS NULL OR dateAdded <= :endDate)
+""")
+    suspend fun count(
+        mediaType: MediaType?,
+        isTrashed: Boolean,
+        isDuplicate: Boolean?,
+        startDate: Long?,
+        endDate: Long?,
+    ): Int
 
     // TAG QUERIES
 
@@ -159,6 +227,30 @@ interface MediaMetadataDao {
         isDuplicate: Boolean?
     ): List<MediaMetadataEntity>
 
+    @Query("""
+    SELECT m.*
+    FROM media_metadata m
+    INNER JOIN tag_crossref c
+        ON c.mediaId = m.id
+        AND c.mediaType = m.type
+    WHERE c.tagId = :tagId
+        AND m.isTrashed = 0
+        AND m.id IN (:mediaIds)
+        AND (:mediaType IS NULL OR m.type = :mediaType)
+        AND (:startDate IS NULL OR m.dateAdded >= :startDate)
+        AND (:endDate IS NULL OR m.dateAdded <= :endDate)
+        AND (:isDuplicate IS NULL OR m.isDuplicate = :isDuplicate)
+    ORDER BY m.dateAdded DESC, m.id DESC
+""")
+    suspend fun getByTag(
+        tagId: Long,
+        mediaIds: List<Long>,
+        mediaType: MediaType?,
+        startDate: Long?,
+        endDate: Long?,
+        isDuplicate: Boolean?
+    ): List<MediaMetadataEntity>
+
 
     @Query("""
     SELECT m.id
@@ -199,6 +291,53 @@ interface MediaMetadataDao {
         tagIds: List<Long>,
         mediaType: MediaType?
     ): List<MediaMetadataEntity>
+
+
+    @Query("""
+    SELECT COUNT(*)
+    FROM media_metadata m
+    INNER JOIN tag_crossref c
+        ON c.mediaId = m.id
+        AND c.mediaType = m.type
+    WHERE c.tagId = :tagId
+        AND isTrashed = :isTrashed
+        AND (:mediaType IS NULL OR type = :mediaType)
+        AND (:isDuplicate IS NULL OR isDuplicate = :isDuplicate)
+        AND (:startDate IS NULL OR m.dateAdded >= :startDate)
+        AND (:endDate IS NULL OR m.dateAdded <= :endDate)
+""")
+    suspend fun countByTag(
+        tagId: Long,
+        mediaType: MediaType?,
+        isTrashed: Boolean,
+        isDuplicate: Boolean?,
+        startDate: Long?,
+        endDate: Long?,
+    ): Int
+
+    @Query("""
+    SELECT COUNT(*)
+    FROM media_metadata m
+    INNER JOIN tag_crossref c
+        ON c.mediaId = m.id
+        AND c.mediaType = m.type
+    WHERE c.tagId = :tagId
+        AND m.id IN (:mediaIds)
+        AND isTrashed = :isTrashed
+        AND (:mediaType IS NULL OR type = :mediaType)
+        AND (:isDuplicate IS NULL OR isDuplicate = :isDuplicate)
+        AND (:startDate IS NULL OR m.dateAdded >= :startDate)
+        AND (:endDate IS NULL OR m.dateAdded <= :endDate)
+""")
+    suspend fun countByTag(
+        tagId: Long,
+        mediaIds: List<Long>,
+        mediaType: MediaType?,
+        isTrashed: Boolean,
+        isDuplicate: Boolean?,
+        startDate: Long?,
+        endDate: Long?,
+    ): Int
 
     // CLUSTER QUERIES
 

@@ -165,7 +165,6 @@ class CollectionItemsViewModel(
             is CollectionItemAction.ResetSelection -> resetSelection()
             is CollectionItemAction.ClearSelection -> clearSelection()
             is CollectionItemAction.SetMediaTypeFilter -> setMediaTypeFilter(action.mediaType)
-            is CollectionItemAction.SetDuplicateFilter -> setDuplicateFilter(action.duplicateFilter)
             is CollectionItemAction.ResetFilters -> resetFilters()
             is CollectionItemAction.SetSortBy -> setSortBy(action.sortBy)
             is CollectionItemAction.Delete -> deleteFromDevice(action.onDelete)
@@ -313,12 +312,12 @@ class CollectionItemsViewModel(
         val currentCollection = currentState.collection ?: return mutableSetOf()
         return when (currentCollection.type) {
             CollectionType.CLUSTER -> {
-                val itemsMatchingCluster = mediaMetadataRepository.getByCluster(currentCollection.id, isDuplicate = currentState.filter.isDuplicate)
+                val itemsMatchingCluster = mediaMetadataRepository.getByCluster(currentCollection.id, isDuplicate = false)
                 itemsMatchingCluster.map { it.toItem() }.toMutableSet()
             }
 
             CollectionType.TAG -> {
-                val itemsMatchingTag = mediaMetadataRepository.getByTag(currentCollection.id, isDuplicate = currentState.filter.isDuplicate)
+                val itemsMatchingTag = mediaMetadataRepository.getByTag(currentCollection.id, isDuplicate = false)
                 itemsMatchingTag.map { it.toItem() }.toMutableSet()
             }
         }
@@ -331,7 +330,7 @@ class CollectionItemsViewModel(
     private fun setMediaToView(item: MediaItem?) = _state.update { it.copy(mediaToView =item) }
 
     private fun resetFilters() {
-        _state.update { it.copy(filter = it.filter.copy(isDuplicate = null, mediaType = null)) }
+        _state.update { it.copy(filter = it.filter.copy( mediaType = null)) }
         setTotalItems()
     }
     private fun setMediaTypeFilter(type: MediaType?) {
@@ -339,12 +338,6 @@ class CollectionItemsViewModel(
         setTotalItems()
         resetSelection()
     }
-    private fun setDuplicateFilter(duplicateFilter: Boolean?) {
-        _state.update { it.copy(filter = it.filter.copy(isDuplicate = duplicateFilter)) }
-        setTotalItems()
-        resetSelection()
-    }
-
     private fun setSortBy(sortBy: SortBy) {
         _state.update { it.copy(sortBy = sortBy) }
         saveSortByPref(sortBy)
@@ -366,22 +359,10 @@ class CollectionItemsViewModel(
         val currentState = _state.value
         val collection = currentState.collection?: return
 
-        val total = when(currentState.filter.isDuplicate){
-            true -> when(currentState.filter.mediaType){
-                MediaType.IMAGE -> collection.duplicateImageCount
-                MediaType.VIDEO -> collection.duplicateVideoCount
-                else -> collection.duplicateImageCount + collection.duplicateVideoCount
-            }
-            false -> when(currentState.filter.mediaType){
-                MediaType.IMAGE -> collection.imageCount - collection.duplicateImageCount
-                MediaType.VIDEO -> collection.videoCount - collection.duplicateVideoCount
-                else -> collection.size - collection.duplicateImageCount - collection.duplicateVideoCount
-            }
-            else -> when(currentState.filter.mediaType) {
-                MediaType.IMAGE -> collection.imageCount
-                MediaType.VIDEO -> collection.videoCount
-                else -> collection.size
-            }
+        val total = when(currentState.filter.mediaType) {
+            MediaType.IMAGE -> collection.imageCount
+            MediaType.VIDEO -> collection.videoCount
+            else -> collection.size
         }
         _state.update { it.copy(totalItems = total) }
     }

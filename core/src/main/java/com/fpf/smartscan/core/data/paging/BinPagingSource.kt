@@ -1,13 +1,14 @@
+
 package com.fpf.smartscan.core.data.paging
 
 import com.fpf.smartscan.core.data.media.MediaMetadataRepository
-import com.fpf.smartscan.core.media.MediaMetadata
+import com.fpf.smartscan.core.media.BaseMediaFilter
 import com.fpf.smartscan.core.media.MediaFilter
 import com.fpf.smartscan.core.search.SortBy
 
 class BinPagingSource(
     private val trashedIds: List<Long>,
-    filter: MediaFilter = MediaFilter(),
+    filter: BaseMediaFilter = BaseMediaFilter(),
     sortBy: SortBy = SortBy.Date(),
     private val mediaMetadataRepository: MediaMetadataRepository,
 ) : MediaItemPagingSource(
@@ -20,14 +21,17 @@ class BinPagingSource(
         sortBy: SortBy,
         pageSize: Int,
         offset: Int
-    ): List<MediaMetadata> {
+    ): MediaPage {
 
         val pageIds = trashedIds
             .drop(offset)
-            .take(pageSize + 1)
+            .take(pageSize)
 
         if (pageIds.isEmpty()) {
-            return emptyList()
+            return MediaPage(
+                items = emptyList(),
+                nextKey = null
+            )
         }
 
         val items = mediaMetadataRepository.getByIds(
@@ -36,8 +40,15 @@ class BinPagingSource(
             isTrashed = true
         )
 
-        val itemsById = items.associateBy { it.id }
-
-        return pageIds.mapNotNull(itemsById::get)
+        val hasMore = offset + pageIds.size < trashedIds.size
+        val nextKey = if (hasMore) {
+            (offset / pageSize) + 1
+        } else {
+            null
+        }
+        return MediaPage(
+            items = items,
+            nextKey = nextKey
+        )
     }
 }

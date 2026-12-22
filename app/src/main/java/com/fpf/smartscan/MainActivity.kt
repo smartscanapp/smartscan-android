@@ -15,8 +15,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.lifecycleScope
 import com.fpf.smartscan.core.media.MediaType
-import com.fpf.smartscan.core.search.SearchFilter
-import com.fpf.smartscan.core.search.SearchQuery
+import com.fpf.smartscan.core.search.SemanticSearchQuery
 import com.fpf.smartscan.settings.loadSettings
 import com.fpf.smartscan.ui.theme.ThemeManager
 import com.fpf.smartscan.core.utils.BackupUtils
@@ -46,24 +45,27 @@ class MainActivity : ComponentActivity() {
                 updateEdgeToEdge()
             }
         }
-        var intentSearchQuery: SearchQuery? = null
+        var intentSearchQuery: SemanticSearchQuery? = null
 
         val mediaType = intent.getStringExtra("media_type")?.let { MediaType.valueOf(it) } ?: MediaType.IMAGE
 
         if (intent?.action == Intent.ACTION_SEND && intent?.type?.startsWith("image/") == true) {
            if(Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU ){
                (intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java))?.let {
-                   intentSearchQuery = SearchQuery.ImageQuery(uri = it, filter= SearchFilter(mediaType=mediaType))
+                   intentSearchQuery = SemanticSearchQuery.Image(uri = it, mediaType=mediaType)
                }
            }else{
                (intent.getParcelableExtra<Parcelable>(Intent.EXTRA_STREAM))?.let {
-                   if(it is Uri) intentSearchQuery = SearchQuery.ImageQuery(uri = it, filter= SearchFilter(mediaType=mediaType))
+                   if(it is Uri) intentSearchQuery = SemanticSearchQuery.Image(uri = it,mediaType=mediaType)
                }
            }
 
         } else if (intent?.action == Intent.ACTION_SEND && intent?.type == "text/plain") {
                 intent.getStringExtra(Intent.EXTRA_TEXT)?.let {
-                    intentSearchQuery = SearchQuery.TextQuery(text = it, filter= SearchFilter(mediaType=mediaType))
+                    intentSearchQuery = SemanticSearchQuery.Text(
+                        text = it,
+                        mediaType=mediaType
+                    )
                 }
         }
 

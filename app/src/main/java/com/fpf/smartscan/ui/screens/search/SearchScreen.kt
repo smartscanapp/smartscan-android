@@ -47,7 +47,7 @@ import com.fpf.smartscan.core.media.MediaItem
 import com.fpf.smartscan.core.media.MediaType
 import com.fpf.smartscan.core.media.format
 import com.fpf.smartscan.navigation.TopBarState
-import com.fpf.smartscan.core.search.SearchQuery
+import com.fpf.smartscan.core.search.SemanticSearchQuery
 import com.fpf.smartscan.settings.AppSettings
 import com.fpf.smartscan.ui.components.media.MediaViewer
 import com.fpf.smartscan.ui.components.common.SelectionHeaderRow
@@ -89,7 +89,7 @@ fun SearchScreen(
     onViewCollection: (MediaCollection) -> Unit,
     onNavigateToRecyclingBin: () -> Unit,
     onTopBarChange: (TopBarState) -> Unit,
-    intentSearchQuery: SearchQuery? = null,
+    intentSearchQuery: SemanticSearchQuery? = null,
     searchViewModel: SearchViewModel = koinViewModel(),
     mediaViewModel: MediaViewModel = koinViewModel(),
 ) {
@@ -187,6 +187,10 @@ fun SearchScreen(
 
     val menuActions: List<MenuActionConfig> = listOf(
         MenuActionConfig.Button(
+            label = stringResource(R.string.search_view_duplicates),
+            onClick = { searchViewModel.onAction(SearchAction.Search(duplicateOnlySearch = true))},
+        ),
+        MenuActionConfig.Button(
             label = stringResource(R.string.title_recycle_bin),
             onClick = { onNavigateToRecyclingBin() },
         ),
@@ -262,8 +266,8 @@ fun SearchScreen(
         }
     }
 
-    LaunchedEffect(state.resultIds) {
-        if(state.resultIds.isNullOrEmpty()) offset = 0
+    LaunchedEffect(state.mediaRequest) {
+        if(state.mediaRequest == null )offset = 0
     }
 
     LaunchedEffect(Unit) {
@@ -310,6 +314,7 @@ fun SearchScreen(
             when (event.type) {
                 SearchEventType.IMAGE_QUERY,
                 SearchEventType.TEXT_QUERY -> searchViewModel.handleQueryEvent(event)
+                SearchEventType.REMOVED_NON_EXISTENT_RESULT -> searchResults.refresh()
                 else -> {}
             }
         }
@@ -325,8 +330,8 @@ fun SearchScreen(
         }
     }
 
-    BackHandler(enabled = state.selection.isSelecting || !state.resultIds.isNullOrEmpty()) {
-        searchViewModel.onAction(SearchAction.Reset)
+    BackHandler(enabled = state.selection.isSelecting || state.mediaRequest != null) {
+        searchViewModel.onAction(SearchAction.Reset(resetRequest = state.mediaRequest != null && !state.selection.isSelecting))
     }
 
     Box(
@@ -404,24 +409,18 @@ fun SearchScreen(
                      mediaType = state.mediaType,
                      loading = state.loading,
                      onPasteImage = { searchViewModel.onAction(SearchAction.SetQueryImageAndSearch(it)) },
-                     onClearResults = { searchViewModel.onAction(SearchAction.Reset) },
+                     onClearRequest = { searchViewModel.onAction(SearchAction.Reset(resetRequest = true)) },
                      onFocusedChange = { showRecentSearches = it },
                      searchBarPlaceholders = searchBarPlaceholders,
-                     onSearch = { searchViewModel.onAction(SearchAction.Search) },
+                     onSearch = { searchViewModel.onAction(SearchAction.Search()) },
                      onUploadImage = { imagePickerLauncher.launch("image/*") },
-                     onRemoveUploadedImage = { searchViewModel.onAction(SearchAction.RemoveUploadedImage) }
                  )
                  FilterControls(
                      modifier = Modifier.padding( bottom = 16.dp),
-                     duplicateFilter = state.filter.isDuplicate,
                      mediaTypeFilter = state.filter.mediaType,
                      dateFilter = state.filter.startDate,
                      mediaTypeOptions = mediaTypeOptions,
-                     duplicateOptions = duplicateOptions,
                      dateOptions = dateOptions,
-                     onDuplicateChange = {
-                         searchViewModel.onAction(SearchAction.SetDuplicateFilter(it))
-                     },
                      onDateChange = {
                          searchViewModel.onAction(SearchAction.SetStartDateFilter(it))
                      },
@@ -437,7 +436,7 @@ fun SearchScreen(
                      recentSearches = state.recentSearches.toList(),
                      onSelect = {
                          searchViewModel.searchFieldState.edit { replace(0, searchViewModel.searchFieldState.text.length, it) }
-                         searchViewModel.onAction(SearchAction.Search)
+                         searchViewModel.onAction(SearchAction.Search())
                      },
                      onRemoveRecentSearch = { searchViewModel.onAction(SearchAction.RemoveRecentSearch(it)) },
                      onClearAll = { searchViewModel.onAction(SearchAction.ClearRecentSearches) },

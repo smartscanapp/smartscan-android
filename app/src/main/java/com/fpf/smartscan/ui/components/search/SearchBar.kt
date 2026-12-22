@@ -48,7 +48,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
-import com.fpf.smartscan.core.search.SearchQuery.Companion.DESCRIPTION_SEARCH_PREFIX
+import com.fpf.smartscan.core.search.SemanticSearchQuery.Companion.DESCRIPTION_SEARCH_PREFIX
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -59,7 +59,7 @@ fun SearchBar(
     enabled: Boolean,
     placeholders: List<String>,
     onSearch: () -> Unit,
-    onClearResults : () -> Unit,
+    onClearRequest : () -> Unit,
     modifier: Modifier = Modifier,
     placeholderChangeDuration: Long = 2000L,
     onPasteImage: ((Uri) -> Unit)? = null,
@@ -191,7 +191,7 @@ fun SearchBar(
                         IconButton(
                             onClick = {
                                 searchFieldState.clearText()
-                                onClearResults()
+                                onClearRequest()
                                       },
                             modifier = Modifier
                                 .align(Alignment.Top)
