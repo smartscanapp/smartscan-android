@@ -28,10 +28,11 @@ class TagPagingSource(
         )
 
         val hasMore = items.size > pageSize
+        val nextKey  = if (hasMore) (offset / pageSize) + 1 else null
 
         return MediaPage(
             items = if (hasMore) items.dropLast(1) else items,
-            nextKey = if (hasMore) offset + pageSize else null
+            nextKey = nextKey
         )
     }
 }

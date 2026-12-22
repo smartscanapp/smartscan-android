@@ -40,13 +40,15 @@ class BinPagingSource(
             isTrashed = true
         )
 
+        val hasMore = offset + pageIds.size < trashedIds.size
+        val nextKey = if (hasMore) {
+            (offset / pageSize) + 1
+        } else {
+            null
+        }
         return MediaPage(
             items = items,
-            nextKey = if (offset + pageIds.size < trashedIds.size) {
-                offset + pageSize
-            } else {
-                null
-            }
+            nextKey = nextKey
         )
     }
 }

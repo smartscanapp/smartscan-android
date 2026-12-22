@@ -1,5 +1,6 @@
 package com.fpf.smartscan.core.data.paging
 
+import android.util.Log
 import com.fpf.smartscan.core.data.media.MediaMetadataRepository
 import com.fpf.smartscan.core.media.BaseMediaFilter
 import com.fpf.smartscan.core.media.MediaFilter
@@ -27,6 +28,8 @@ class SearchPagingSource(
         require(filter.mediaType != null) {
             "Media type must be provided"
         }
+
+//        Log.d("SearchPagingSource", "Results: ${resultIds?.size}")
 
         val isSemanticSearch = !resultIds.isNullOrEmpty()
         val isTagOnlySearch = tag != null && resultIds == null
@@ -56,10 +59,16 @@ class SearchPagingSource(
                         endDate = filter.endDate,
                     )
                 }
+                val nextKey = if (offset + pageIds.size < resultIds.size) {
+                    (offset / pageSize) + 1
+                } else {
+                    null
+                }
+                Log.d("SearchPagingSource", "results=${resultIds.size}, nextKey=$nextKey, page size=${pageSize}, offset=${offset}, page items=${items.size}")
 
                 MediaPage(
                     items = items,
-                    nextKey = if (offset + pageIds.size < resultIds.size) offset + pageSize else null
+                    nextKey = nextKey
                 )
             }
 
@@ -73,9 +82,14 @@ class SearchPagingSource(
                     limit = pageSize
                 )
 
+                val nextKey = if (items.size == pageSize) {
+                    (offset / pageSize) + 1
+                } else {
+                    null
+                }
                 MediaPage(
                     items = items,
-                    nextKey = if (items.size == pageSize) offset + pageSize else null
+                    nextKey =nextKey
                 )
             }
 
@@ -89,9 +103,15 @@ class SearchPagingSource(
                     limit = pageSize
                 )
 
+                val nextKey = if (items.size == pageSize) {
+                    (offset / pageSize) + 1
+                } else {
+                    null
+                }
+
                 MediaPage(
                     items = items,
-                    nextKey = if (items.size == pageSize) offset + pageSize else null
+                    nextKey = nextKey
                 )
             }
 
