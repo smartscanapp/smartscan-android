@@ -46,6 +46,7 @@ abstract class BaseIndexListener(protected val tag: String) : ProcessorListener<
     override suspend fun onCancel() {
         Log.w(tag, "Cloud indexing job cancelled")
         _indexingStatus.value = IndexingStatus.CANCELLED
+        _progress.value = 0f
     }
 
     fun reset(){
