@@ -24,6 +24,7 @@ val viewModelModule = module {
             videoConceptEmbedStore = get(CONCEPT_VIDEO_EMBED_STORE),
             clusterManager = get(),
             modelRepository = get(),
+            tagManager = get(),
             sharedPrefs = get()
         )
     }

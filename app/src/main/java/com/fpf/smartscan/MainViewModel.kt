@@ -9,6 +9,8 @@ import androidx.lifecycle.application
 import androidx.lifecycle.viewModelScope
 import com.fpf.smartscan.cloud.index.CloudImageIndexListener
 import com.fpf.smartscan.constants.PrefsKeys
+import com.fpf.smartscan.core.benchmark.ClusterTagMetricsBenchmark
+import com.fpf.smartscan.core.benchmark.ClusterTagMetricsBenchmarkResult
 import com.fpf.smartscan.core.cluster.ClusterManager
 import com.fpf.smartscan.core.data.DataSyncHelper
 import com.fpf.smartscan.core.models.ModelRepository
@@ -17,6 +19,7 @@ import com.fpf.smartscan.core.index.ImageIndexListener
 import com.fpf.smartscan.core.index.IndexJobType
 import com.fpf.smartscan.core.index.VideoIndexListener
 import com.fpf.smartscan.core.media.MediaType
+import com.fpf.smartscan.core.tag.TagManager
 import com.fpf.smartscan.settings.loadSettings
 import com.fpf.smartscan.ui.permissions.StorageAccess
 import com.fpf.smartscan.ui.permissions.getStorageAccess
@@ -29,8 +32,10 @@ import com.fpf.smartscansdk.core.embeddings.FileEmbeddingStore
 import com.fpf.smartscansdk.ml.models.ModelName
 import com.fpf.smartscansdk.ml.models.ModelRegistry
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.util.concurrent.TimeUnit
@@ -43,6 +48,7 @@ class MainViewModel(
     private val imageConceptEmbedStore: FileEmbeddingStore,
     private val videoConceptEmbedStore: FileEmbeddingStore,
     private val clusterManager: ClusterManager,
+    private val tagManager: TagManager,
     private val modelRepository: ModelRepository,
     private val sharedPrefs: SharedPreferences
 ) : AndroidViewModel(application) {
@@ -86,6 +92,9 @@ class MainViewModel(
 
     private val _isUpdatePopUpVisible = MutableStateFlow(storedVersion != versionName && storedVersion != null)
     val  isUpdatePopUpVisible: StateFlow<Boolean> = _isUpdatePopUpVisible
+
+    private val _benchmarkResult = MutableSharedFlow<ClusterTagMetricsBenchmarkResult>()
+    val  benchmarkResult = _benchmarkResult.asSharedFlow()
 
     fun closeUpdatePopUp(){
         _isUpdatePopUpVisible.value = false
@@ -196,6 +205,16 @@ class MainViewModel(
     fun cancelIndexing(){
         cancelWorker(application, IndexWorker.ONE_TIME_WORKER_NAME, null)
         _runningMediaTypes.update { emptySet()}
+    }
+
+    fun runClusterBenchmark(){
+        viewModelScope.launch(Dispatchers.IO) {
+            val tags = tagManager.getCollections().map { it.id }
+            val bm = ClusterTagMetricsBenchmark(mediaRepository = mediaMetadataRepository, tags)
+            val result = bm.run()
+            _benchmarkResult.emit(result)
+        }
+
     }
 
     private fun resetIndexingState(mediaType: MediaType){
