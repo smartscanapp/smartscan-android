@@ -190,6 +190,9 @@ class MediaMetadataRepository(
     ): List<MediaMetadata> =
         dao.getByClustersWithoutDescription(clusterIds, mediaType).map { it.toDomain() }
 
+
+    suspend fun getClusterVotesByTag(tagId: Long, mediaType: MediaType) = dao.getClusterVotesByTag(tagId, mediaType)
+
     // CONCEPTS
     suspend fun getByConcept(conceptId: Long, minSimilarity: Float?= null, mediaType: MediaType? = null, showHidden: Boolean? = null): List<MediaMetadata> = dao.getByConcept(conceptId, minSimilarity=minSimilarity, mediaType =mediaType, showHidden=showHidden).map{it.toDomain()}
     suspend fun getByConceptSortedByDate(

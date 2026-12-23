@@ -6,6 +6,7 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Update
 import com.fpf.smartscan.core.data.MediaIdType
+import com.fpf.smartscan.core.data.clusters.ClusterVote
 import com.fpf.smartscan.core.media.MediaType
 
 @Dao
@@ -549,5 +550,26 @@ interface MediaMetadataDao {
       AND type = :type
 """)
     suspend fun markDuplicates(mediaIds: List<Long>, type: MediaType)
+
+    @Query("""
+    SELECT c.clusterId, COUNT(*) AS voteCount
+    FROM tag_crossref t
+    INNER JOIN media_cluster_crossref c
+        ON c.mediaId = t.mediaId
+        AND c.mediaType = t.mediaType
+    INNER JOIN media_metadata m
+        ON m.id = t.mediaId
+        AND m.type = t.mediaType
+    WHERE t.tagId = :tagId
+        AND m.isTrashed = 0
+        AND m.type = :mediaType
+        AND m.isDuplicate = 0
+    GROUP BY c.clusterId
+    ORDER BY voteCount DESC
+""")
+    suspend fun getClusterVotesByTag(
+        tagId: Long,
+        mediaType: MediaType,
+    ): List<ClusterVote>
 
 }
