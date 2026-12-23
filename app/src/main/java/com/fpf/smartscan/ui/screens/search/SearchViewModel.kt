@@ -477,24 +477,35 @@ class SearchViewModel(
     private fun setQueryImage(uri: Uri?) = _state.update{it.copy(queryImage = uri)}
 
     private fun updateFilter(transform: (BaseMediaFilter) -> BaseMediaFilter) {
+        var filterChanged = false
+        var shouldSearch = false
+
         _state.update { state ->
             val filter = transform(state.filter)
-            if (filter == state.filter) return@update state
 
-            // Atomic
+            if (filter == state.filter) {
+                filterChanged = false
+                shouldSearch = false
+                return@update state
+            }
+
+            filterChanged = true
+            shouldSearch = state.mediaRequest is MediaRequest.SemanticSearch
+
             state.copy(
                 filter = filter,
-                mediaRequest = state.mediaRequest?.updateFilter(filter)
+                mediaRequest = if (shouldSearch) {
+                    state.mediaRequest
+                } else {
+                    state.mediaRequest?.updateFilter(filter)
+                }
             )
         }
 
-        val updatedRequest = _state.value.mediaRequest
-
-        if (updatedRequest is MediaRequest.SemanticSearch) {
+        if (filterChanged && shouldSearch) {
             viewModelScope.launch { search() }
         }
     }
-
     private fun setStartDateFilter(date: Long?) =
         updateFilter { it.copy(startDate = date) }
 
