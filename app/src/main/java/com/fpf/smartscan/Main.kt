@@ -1,5 +1,6 @@
 package com.fpf.smartscan
 
+import android.util.Log
 import android.widget.Toast
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
@@ -147,6 +148,7 @@ fun Main(
     LaunchedEffect(Unit) {
         mainViewModel.benchmarkResult.collect { res ->
             val resultMessage = "macroPrecision=${res.macroPrecision}, macroRecall=${res.macroRecall}"
+            Log.i("benchmarkResult", "benchmarkResult=$res")
             showNotification(context,
                 title= "Cluster benchmark results",
                 text= resultMessage,
