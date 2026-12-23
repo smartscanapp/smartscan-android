@@ -85,7 +85,10 @@ class ClusterManager(
             getDefaultThreshold(existingClusters)
         }
         val clusterer = IncrementalClusterer(existingClusters = existingClusters, defaultThreshold = defaultThreshold, similarityAlpha = 0.975f)
-        val result = clusterer.cluster(unclusterItemEmbeds.associate { it.id to it.embedding})
+        val result = clusterer.cluster(unclusterItemEmbeds
+            .sortedBy { it.id }
+            .associate { it.id to it.embedding}
+        )
         updateClustersAndAssign(result, existingClusters.keys, unclusterItems)
     }
 
@@ -253,7 +256,10 @@ class ClusterManager(
     private fun getDefaultThresholdFromSample(items: List<StoredEmbedding>, n: Int): Float{
         val sample = getSample(items, n)
         val clusterer = IncrementalClusterer(defaultThreshold = 0.6f)
-        val result = clusterer.cluster(sample.associate { it.id to it.embedding})
+        val result = clusterer.cluster(sample
+            .sortedBy { it.id }
+            .associate { it.id to it.embedding}
+        )
         return getDefaultThreshold(result.clusters)
     }
 
