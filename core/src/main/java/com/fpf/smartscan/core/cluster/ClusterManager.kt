@@ -25,6 +25,7 @@ import java.io.File
 import kotlin.collections.map
 import kotlin.collections.mapNotNull
 import kotlin.math.sqrt
+import kotlin.random.Random
 
 class ClusterManager(
     private val clusterEmbedStore: FileEmbeddingStore,
@@ -37,6 +38,7 @@ class ClusterManager(
         private const val LARGE_DATASET_SIZE: Int = 10000
         private const val MIN_SAMPLE_SIZE: Int = 500
         private const val MAX_SAMPLE_SIZE: Int = 5000
+        private const val SEED: Int = 72
 
         const val TAG = "ClusterManager"
     }
@@ -267,9 +269,9 @@ class ClusterManager(
 
     private fun getSample(items: List<StoredEmbedding>, n: Int): List<StoredEmbedding>{
         return if(items.size > LARGE_DATASET_SIZE ) {
-            reservoirSample(items, n)
+            reservoirSample(items, n, seed = SEED)
         } else {
-            items.shuffled().take(n)
+            items.shuffled(Random(SEED)).take(n)
         }
     }
 
