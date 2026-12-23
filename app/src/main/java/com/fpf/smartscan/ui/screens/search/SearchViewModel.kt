@@ -377,15 +377,6 @@ class SearchViewModel(
             uri = image
         )
     }
-
-    private suspend fun semanticSearch(query: MediaRequest.SemanticSearch) {
-        when(query){
-            is MediaRequest.SemanticImageSearch -> semanticImageSearch(query.uri)
-            is MediaRequest.SemanticTextSearch ->  semanticTextSearch(query.parsedQuery)
-
-        }
-    }
-
     private suspend fun parseTextQuery(query: String): ParsedQuery {
         val regex = Regex("""^\s*#([a-zA-Z0-9_]+)""")
         val match = regex.find(query)
@@ -500,7 +491,7 @@ class SearchViewModel(
         val updatedRequest = _state.value.mediaRequest
 
         if (updatedRequest is MediaRequest.SemanticSearch) {
-            viewModelScope.launch { semanticSearch(updatedRequest) }
+            viewModelScope.launch { search() }
         }
     }
 
