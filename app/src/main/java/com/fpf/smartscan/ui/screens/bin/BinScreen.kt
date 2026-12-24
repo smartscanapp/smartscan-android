@@ -61,6 +61,7 @@ import com.fpf.smartscan.ui.components.common.Grid
 import com.fpf.smartscan.ui.components.media.MediaItemCard
 import com.fpf.smartscan.ui.components.media.MediaViewer
 import com.fpf.smartscan.ui.components.placeholders.EmptyItemsScreen
+import com.fpf.smartscan.ui.screens.collections.CollectionItemAction
 import com.fpf.smartscan.ui.shared.MediaViewModel
 import kotlinx.coroutines.flow.StateFlow
 import org.koin.compose.viewmodel.koinViewModel
@@ -227,6 +228,9 @@ fun BinScreen(
                 itemContent = { item ->
                     MediaItemCard(
                         item=item,
+                        onExpand = {
+                            viewModel.onAction(BinAction.SetMediaToView(it))
+                        },
                         onItemClick = { item ->
                             if(state.selection.isSelecting){
                                 viewModel.onAction(BinAction.ToggleSelectedMedia(item))

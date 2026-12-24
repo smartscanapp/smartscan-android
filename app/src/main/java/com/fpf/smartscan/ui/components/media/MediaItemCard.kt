@@ -35,6 +35,7 @@ fun MediaItemCard(
     isChecked: () -> Boolean,
     onItemClick: (MediaItem) -> Unit,
     onLongItemClick: (MediaItem) -> Unit,
+    onExpand: (MediaItem) -> Unit,
     modifier: Modifier = Modifier,
     onError:((AsyncImagePainter.State.Error) -> Unit)? = null,
 ){
@@ -75,7 +76,7 @@ fun MediaItemCard(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null
                     ) {
-                        onItemClick(item)
+                        onExpand(item)
                     }
                     .offset((-8).dp, (-8).dp)
                     .align(Alignment.BottomEnd)
