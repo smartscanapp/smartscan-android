@@ -372,6 +372,9 @@ fun SearchScreen(
              itemContent = { item ->
                  MediaItemCard(
                      item = item,
+                     onExpand = {
+                         searchViewModel.onAction(SearchAction.ViewResult(it))
+                     },
                      onItemClick = {
                          if (state.selection.isSelecting) {
                              searchViewModel.onAction(SearchAction.ToggleSelectedResult(it))

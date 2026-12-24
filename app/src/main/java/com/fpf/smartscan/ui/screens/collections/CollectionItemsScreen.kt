@@ -336,6 +336,9 @@ fun CollectionItemsScreen(
               itemContent = { item ->
                   MediaItemCard(
                      item=item,
+                      onExpand = {
+                          viewModel.onAction(CollectionItemAction.SetMediaToView(it))
+                      },
                      onItemClick = {
                          if(state.selection.isSelecting){
                              viewModel.onAction(CollectionItemAction.ToggleSelectedMedia(it))
