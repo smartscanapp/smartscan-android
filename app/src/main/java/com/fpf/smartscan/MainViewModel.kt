@@ -214,8 +214,8 @@ class MainViewModel(
     fun runClusterBenchmark(){
         viewModelScope.launch(Dispatchers.IO) {
             val tags = tagManager.getCollections().map { it.id }
-            val bm = ClusterTagMetricsBenchmark(mediaRepository = mediaMetadataRepository, tags)
-            val result = bm.run()
+            val bm = ClusterTagMetricsBenchmark(mediaMetadataRepository)
+            val result = bm.run(tags)
             _benchmarkResult.emit(result)
         }
 
