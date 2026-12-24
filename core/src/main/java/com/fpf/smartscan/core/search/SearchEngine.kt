@@ -1,8 +1,10 @@
 package com.fpf.smartscan.core.search
 
+import android.content.ContentUris
 import android.content.Context
 import android.util.Log
 import com.fpf.smartscan.core.errors.AppException
+import com.fpf.smartscan.core.media.MediaStoreHelper
 import com.fpf.smartscan.core.media.MediaType
 import com.fpf.smartscan.core.models.ModelRepository
 import com.fpf.smartscansdk.core.embeddings.FileEmbeddingStore
@@ -128,10 +130,15 @@ class SearchEngine(
 
         val bitmap = getBitmapFromUri(context, searchQuery.uri, ClipImageEmbedder.IMAGE_SIZE_X)
         val queryEmbed= dualEngineVlmImageEmbedder.embed(bitmap).toQInt8Embed()
+        val queryImageId = try {
+            ContentUris.parseId(searchQuery.uri)
+        }catch (_: Exception){
+            null
+        }
 
         val store = getStore(searchQuery.mediaType)
         val queryResult = store.query(queryEmbed, Int.MAX_VALUE, vlmImageSimThreshold, ids= searchQuery.ids?.toSet()?: emptySet(), startDate = searchQuery.startDate, endDate = searchQuery.endDate, includeSims = true)
-        val vlmSims = queryResult.toSimsMap()
+        val vlmSims = queryResult.toSimsMap().filterNot { it.key == queryImageId }
         val cutOffScore = calculateRelevanceCutoff(vlmSims.values.map{it.toDouble()})
         return vlmSims.filter{it.value >= cutOffScore}.keys.toList()
     }
