@@ -89,7 +89,7 @@ fun SearchScreen(
     onViewCollection: (MediaCollection) -> Unit,
     onNavigateToRecyclingBin: () -> Unit,
     onTopBarChange: (TopBarState) -> Unit,
-    onIntentSearchComplete: () -> Unit,
+    onExternalSearchComplete: () -> Unit,
     externalSearchQuery: SemanticSearchQuery? = null,
     searchViewModel: SearchViewModel = koinViewModel(),
     mediaViewModel: MediaViewModel = koinViewModel(),
@@ -170,16 +170,6 @@ fun SearchScreen(
                 add(Calendar.YEAR, -1)
             }.timeInMillis / 1000
         )
-    }
-
-    val duplicateOptions = remember {
-        listOf(true, false, null)
-    }.map {
-        when (it) {
-            true -> stringResource(R.string.only_duplicates)
-            false -> stringResource(R.string.hide_duplicates)
-            null -> stringResource(R.string.show_duplicates)
-        } to it
     }
 
     val mediaTypeOptions = remember {
@@ -274,7 +264,7 @@ fun SearchScreen(
     LaunchedEffect(Unit) {
         externalSearchQuery?.let {
             searchViewModel.externalSearch(it)
-            onIntentSearchComplete()
+            onExternalSearchComplete()
         }
     }
 
