@@ -15,13 +15,14 @@ import com.fpf.smartscansdk.core.processors.BatchProcessor
 import com.fpf.smartscansdk.core.processors.Concurrency
 import com.fpf.smartscansdk.core.processors.ProcessorListener
 import com.fpf.smartscansdk.core.processors.ProcessorResult
+import com.fpf.smartscansdk.ml.embeddings.clip.ClipImageEmbedder
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 
 class ImageIndexer(
     private val embedder: ImageEmbeddingProvider,
     private val store: EmbeddingStore,
-    private val maxImageSize: Int = 225,
+    private val maxImageSize: Int = ClipImageEmbedder.IMAGE_SIZE_X,
     private val quantize: Boolean = false,
     private val mediaMetadataRepository: MediaMetadataRepository,
     private val context: Context,
