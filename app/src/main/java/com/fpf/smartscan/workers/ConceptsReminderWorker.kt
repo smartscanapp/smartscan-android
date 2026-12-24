@@ -12,7 +12,7 @@ import androidx.work.*
 import com.fpf.smartscan.constants.PrefsKeys
 import com.fpf.smartscan.core.concepts.ConceptManager
 import com.fpf.smartscan.core.data.media.MediaMetadataRepository
-import com.fpf.smartscan.core.media.MediaMetadata
+import com.fpf.smartscan.core.media.MediaItem
 import com.fpf.smartscan.core.media.MediaType
 import com.fpf.smartscan.core.models.ModelRepository
 import com.fpf.smartscan.core.search.getRecentSearches
@@ -83,7 +83,7 @@ class ConceptsReminderWorker(context: Context, workerParams: WorkerParameters) :
             val recentReminders = getRecentReminders()
             val candidates = conceptManager.getReminderCandidates(recentSearchesEmbeds, recentReminders = recentReminders.toSet(), topN = CANDIDATES_LIMIT)
             val (imageCandidates, videoCandidates) = candidates.partition { it.second == MediaType.IMAGE }
-            val mediaCandidates = mutableListOf<MediaMetadata>()
+            val mediaCandidates = mutableListOf<MediaItem>()
             mediaCandidates.addAll(mediaMetadataRepository.getByIds(imageCandidates.map { it.first }, MediaType.IMAGE))
             mediaCandidates.addAll(mediaMetadataRepository.getByIds(videoCandidates.map { it.first }, MediaType.VIDEO))
 

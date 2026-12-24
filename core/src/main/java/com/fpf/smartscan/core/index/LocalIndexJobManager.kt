@@ -5,22 +5,16 @@ import android.util.Log
 import com.fpf.smartscan.core.data.media.MediaMetadataRepository
 import com.fpf.smartscan.core.media.MediaType
 import com.fpf.smartscan.core.cluster.ClusterManager
-import com.fpf.smartscan.core.data.mappers.toItem
-import com.fpf.smartscan.core.data.tags.TagRepository
 import com.fpf.smartscan.core.errors.AppException
-import com.fpf.smartscan.core.media.MediaMetadata
+import com.fpf.smartscan.core.media.MediaItem
 import com.fpf.smartscansdk.core.cluster.Cluster
 import com.fpf.smartscansdk.core.embeddings.FileEmbeddingStore
 import com.fpf.smartscansdk.core.embeddings.ImageEmbeddingProvider
-import com.fpf.smartscansdk.core.embeddings.dot
-import com.fpf.smartscansdk.core.embeddings.generatePrototypeEmbedding
 import com.fpf.smartscansdk.core.processors.Concurrency
 import com.fpf.smartscansdk.core.processors.ConcurrencyController
 import com.fpf.smartscansdk.core.processors.ProcessorResult
 import com.fpf.smartscansdk.ml.embeddings.clip.ClipImageEmbedder.Companion.IMAGE_SIZE_X
 import com.fpf.smartscansdk.ml.embeddings.clip.ClipImageEmbedder.Companion.IMAGE_SIZE_Y
-import kotlin.math.roundToInt
-import kotlin.random.Random
 
 class LocalIndexJobManager(
     private val application: Application,
@@ -36,8 +30,8 @@ class LocalIndexJobManager(
     }
 
     suspend fun run(
-        images: List<MediaMetadata>,
-        videos: List<MediaMetadata>,
+        images: List<MediaItem>,
+        videos: List<MediaItem>,
         seeds: List<Cluster>? = null,
         onResult: (suspend (ProcessorResult, MediaType) -> Unit )? = null
     ):  Map<MediaType, ProcessorResult>{

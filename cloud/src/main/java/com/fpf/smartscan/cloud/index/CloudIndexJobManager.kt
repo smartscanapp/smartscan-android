@@ -4,7 +4,7 @@ import android.app.Application
 import com.fpf.smartscan.core.data.media.MediaMetadataRepository
 import com.fpf.smartscan.core.errors.AppException
 import com.fpf.smartscan.core.media.MediaJobManager
-import com.fpf.smartscan.core.media.MediaMetadata
+import com.fpf.smartscan.core.media.MediaItem
 import com.fpf.smartscan.core.media.MediaType
 import com.fpf.smartscansdk.core.embeddings.FileEmbeddingStore
 import com.fpf.smartscansdk.core.embeddings.TextEmbeddingProvider
@@ -30,7 +30,7 @@ class CloudIndexJobManager(
 
     // TextEmbedder used here is not closed because it's a singleton as model is required throughout app.
     suspend fun run(
-        images: List<MediaMetadata>,
+        images: List<MediaItem>,
         onResult: (suspend (ProcessorResult, MediaType) -> Unit )? = null
     ): Map<MediaType, ProcessorResult>{
 

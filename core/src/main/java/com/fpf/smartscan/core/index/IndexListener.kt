@@ -1,13 +1,13 @@
 package com.fpf.smartscan.core.index
 
 import android.util.Log
-import com.fpf.smartscan.core.media.MediaMetadata
+import com.fpf.smartscan.core.media.MediaItem
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import com.fpf.smartscansdk.core.processors.ProcessorListener
 import com.fpf.smartscansdk.core.processors.ProcessorResult
 
-abstract class BaseIndexListener(protected val tag: String) : ProcessorListener<MediaMetadata> {
+abstract class BaseIndexListener(protected val tag: String) : ProcessorListener<MediaItem> {
     private val _progress = MutableStateFlow(0f)
     val progress: StateFlow<Float> = _progress
 
@@ -39,7 +39,7 @@ abstract class BaseIndexListener(protected val tag: String) : ProcessorListener<
         _progress.value = 0f
     }
 
-    override suspend fun onError(error: Exception, item: MediaMetadata) {
+    override suspend fun onError(error: Exception, item: MediaItem) {
         Log.e(tag, "Error during processing", error)
     }
 

@@ -3,16 +3,15 @@ package com.fpf.smartscan.core.data.mappers
 import com.fpf.smartscan.core.data.media.HideableMediaEntity
 import com.fpf.smartscan.core.data.media.MediaMetadataEntity
 import com.fpf.smartscan.core.media.MediaItem
-import com.fpf.smartscan.core.media.MediaMetadata
 
-fun MediaMetadataEntity.toDomain(): MediaMetadata = MediaMetadata(
+fun MediaMetadataEntity.toDomain(): MediaItem = MediaItem(
     id=id,
     type = type,
     dateAdded = dateAdded,
     description=description
 )
 
-fun MediaMetadata.toEntity(): MediaMetadataEntity =
+fun MediaItem.toEntity(): MediaMetadataEntity =
     MediaMetadataEntity(
         id = id,
         type = type,
@@ -23,7 +22,7 @@ fun MediaMetadata.toEntity(): MediaMetadataEntity =
 
     )
 
-fun MediaMetadata.toItem(): MediaItem = MediaItem(
+fun MediaItem.toItem(): MediaItem = MediaItem(
     id=id,
     type=type,
     dateAdded=dateAdded,
@@ -33,17 +32,7 @@ fun MediaMetadata.toItem(): MediaItem = MediaItem(
     isHidden = isHidden
 )
 
-fun MediaItem.toMetadata(): MediaMetadata = MediaMetadata(
-    id=id,
-    type=type,
-    dateAdded=dateAdded,
-    description=description,
-    isTrashed = isTrashed,
-    isDuplicate = isDuplicate,
-    isHidden=isHidden
-)
-
-fun HideableMediaEntity.toDomain(): MediaMetadata = MediaMetadata(
+fun HideableMediaEntity.toDomain(): MediaItem = MediaItem(
     id=media.id,
     type=media.type,
     dateAdded=media.dateAdded,

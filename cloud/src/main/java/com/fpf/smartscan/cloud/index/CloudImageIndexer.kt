@@ -6,7 +6,7 @@ import android.provider.MediaStore
 import com.fpf.smartscan.core.data.media.MediaMetadataRepository
 import com.fpf.smartscan.core.jobs.MediaProcessingJob
 import com.fpf.smartscan.core.media.MediaJobManager
-import com.fpf.smartscan.core.media.MediaMetadata
+import com.fpf.smartscan.core.media.MediaItem
 import com.fpf.smartscan.core.utils.uriToBase64
 import com.fpf.smartscansdk.core.embeddings.StoredEmbedding
 import com.fpf.smartscansdk.core.embeddings.EmbeddingStore
@@ -32,12 +32,12 @@ class CloudImageIndexer(
     private val quantize: Boolean,
     private val maxImageSize: Int = 720,
     concurrency: Concurrency,
-    listener: ProcessorListener<MediaMetadata>? = null,
+    listener: ProcessorListener<MediaItem>? = null,
     batchSize: Int = 10,
-): BatchProcessor<MediaMetadata, Pair<MediaMetadata, StoredEmbedding>?>( listener, concurrency, batchSize){
+): BatchProcessor<MediaItem, Pair<MediaItem, StoredEmbedding>?>( listener, concurrency, batchSize){
 
 
-    override suspend fun onBatchComplete( batch: List<Pair<MediaMetadata, StoredEmbedding>?>) {
+    override suspend fun onBatchComplete( batch: List<Pair<MediaItem, StoredEmbedding>?>) {
         val filteredBatch = batch.filterNotNull()
         withContext(NonCancellable){
             store.add(filteredBatch.map{it.second})
@@ -48,7 +48,7 @@ class CloudImageIndexer(
         }
     }
 
-    override suspend fun onProcess( item: MediaMetadata): Pair<MediaMetadata, StoredEmbedding>? {
+    override suspend fun onProcess( item: MediaItem): Pair<MediaItem, StoredEmbedding>? {
         val contentUri = ContentUris.withAppendedId(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, item.id)
         val base64 = uriToBase64(context.applicationContext, contentUri, maxImageSize)
         val result = openaiClient.generateJsonFromImage(DEFAULT_PROMPT, base64, ImageSummary.serializer())
@@ -61,7 +61,7 @@ class CloudImageIndexer(
         return Pair(updatedMetadata, storedEmbedding)
     }
 
-    suspend fun index(items: List<MediaMetadata>): ProcessorResult{
+    suspend fun index(items: List<MediaItem>): ProcessorResult{
         return run(items)
     }
 

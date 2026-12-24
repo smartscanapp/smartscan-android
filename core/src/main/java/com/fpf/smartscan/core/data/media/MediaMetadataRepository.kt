@@ -2,18 +2,18 @@ package com.fpf.smartscan.core.data.media
 
 import com.fpf.smartscan.core.data.mappers.toDomain
 import com.fpf.smartscan.core.data.mappers.toEntity
-import com.fpf.smartscan.core.media.MediaMetadata
+import com.fpf.smartscan.core.media.MediaItem
 import com.fpf.smartscan.core.media.MediaType
 
 class MediaMetadataRepository(
     private val dao: MediaMetadataDao
 ) {
 
-    suspend fun insert(items: List<MediaMetadata>) = dao.insert(items.map{it.toEntity()})
-    suspend fun insert(item: MediaMetadata) = dao.insert(listOf(item.toEntity()))
+    suspend fun insert(items: List<MediaItem>) = dao.insert(items.map{it.toEntity()})
+    suspend fun insert(item: MediaItem) = dao.insert(listOf(item.toEntity()))
 
-    suspend fun update(items: List<MediaMetadata>) = dao.update(items.map{it.toEntity()})
-    suspend fun update(item: MediaMetadata) = dao.update(listOf(item.toEntity()))
+    suspend fun update(items: List<MediaItem>) = dao.update(items.map{it.toEntity()})
+    suspend fun update(item: MediaItem) = dao.update(listOf(item.toEntity()))
     suspend fun getUnclusteredItemIds(): Map<Long, MediaType> = dao.getUnclusteredItemIds().associate { it.id to it.type }
     suspend fun getByIds(
         mediaIds: List<Long>,
@@ -22,7 +22,7 @@ class MediaMetadataRepository(
         isDuplicate: Boolean? = null,
         startDate: Long? = null,
         endDate: Long? = null
-    ): List<MediaMetadata> = dao.getByIds(
+    ): List<MediaItem> = dao.getByIds(
         mediaIds,
         mediaType=type,
         isTrashed=isTrashed,
@@ -37,7 +37,7 @@ class MediaMetadataRepository(
         isDuplicate: Boolean? = null,
         startDate: Long? = null,
         endDate: Long? = null,
-    ): List<MediaMetadata> = dao.get(
+    ): List<MediaItem> = dao.get(
         mediaType,
         isTrashed=isTrashed,
         isDuplicate=isDuplicate,
@@ -54,7 +54,7 @@ class MediaMetadataRepository(
         isDuplicate: Boolean? = null,
         startDate: Long? = null,
         endDate: Long? = null,
-    ): List<MediaMetadata> = dao.get(
+    ): List<MediaItem> = dao.get(
         limit=limit,
         offset=offset,
         mediaType=mediaType,
@@ -86,7 +86,7 @@ class MediaMetadataRepository(
         endDate: Long? = null,
         ascending: Boolean = false,
         isDuplicate: Boolean? = null,
-    ): List<MediaMetadata> = if (ascending) {
+    ): List<MediaItem> = if (ascending) {
         dao.getByTagAsc(
             tagId,
             mediaType = mediaType,
@@ -115,7 +115,7 @@ class MediaMetadataRepository(
         startDate: Long? = null,
         endDate: Long? = null,
         isDuplicate: Boolean? = null,
-    ): List<MediaMetadata> = if(mediaIds != null){
+    ): List<MediaItem> = if(mediaIds != null){
         dao.getByTag(
             tagId=tagId,
             mediaIds=mediaIds,
@@ -151,14 +151,14 @@ class MediaMetadataRepository(
     suspend fun getByTagsWithoutDescription(
         tagIds: List<Long>,
         mediaType: MediaType,
-    ): List<MediaMetadata> =
+    ): List<MediaItem> =
         dao.getByTagsWithoutDescription(tagIds, mediaType).map { it.toDomain() }
     // CLUSTER
     suspend fun getByCluster(
         clusterId: Long,
         mediaType: MediaType? = null,
         isDuplicate: Boolean? = null,
-    ): List<MediaMetadata> =
+    ): List<MediaItem> =
         dao.getByCluster(clusterId, mediaType, isDuplicate).map { it.toDomain() }
     suspend fun getByCluster(
         clusterId: Long,
@@ -167,7 +167,7 @@ class MediaMetadataRepository(
         offset: Int,
         ascending: Boolean = false,
         isDuplicate: Boolean? = null,
-    ): List<MediaMetadata> = if (ascending) {
+    ): List<MediaItem> = if (ascending) {
         dao.getByClusterAsc(
             clusterId,
             mediaType = type,
@@ -187,14 +187,14 @@ class MediaMetadataRepository(
     suspend fun getByClustersWithoutDescription(
         clusterIds: List<Long>,
         mediaType: MediaType? = null,
-    ): List<MediaMetadata> =
+    ): List<MediaItem> =
         dao.getByClustersWithoutDescription(clusterIds, mediaType).map { it.toDomain() }
 
 
     suspend fun getClusterVotesByTag(tagId: Long, mediaType: MediaType) = dao.getClusterVotesByTag(tagId, mediaType)
 
     // CONCEPTS
-    suspend fun getByConcept(conceptId: Long, minSimilarity: Float?= null, mediaType: MediaType? = null, showHidden: Boolean? = null): List<MediaMetadata> = dao.getByConcept(conceptId, minSimilarity=minSimilarity, mediaType =mediaType, showHidden=showHidden).map{it.toDomain()}
+    suspend fun getByConcept(conceptId: Long, minSimilarity: Float?= null, mediaType: MediaType? = null, showHidden: Boolean? = null): List<MediaItem> = dao.getByConcept(conceptId, minSimilarity=minSimilarity, mediaType =mediaType, showHidden=showHidden).map{it.toDomain()}
     suspend fun getByConceptSortedByDate(
         conceptId: Long,
         limit: Int,
@@ -203,7 +203,7 @@ class MediaMetadataRepository(
         mediaType: MediaType? = null,
         ascending: Boolean = false,
         showHidden: Boolean? = null,
-    ): List<MediaMetadata> = if (ascending) {
+    ): List<MediaItem> = if (ascending) {
         dao.getByConceptSortedByDateAsc(
             conceptId,
             minSimilarity = minSimilarity,
@@ -230,7 +230,7 @@ class MediaMetadataRepository(
         mediaType: MediaType? = null,
         ascending: Boolean = false,
         showHidden: Boolean? = null,
-    ): List<MediaMetadata> = if (ascending) {
+    ): List<MediaItem> = if (ascending) {
         dao.getByConceptSortedBySimilarityAsc(
             conceptId,
             minSimilarity = minSimilarity,

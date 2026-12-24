@@ -1,7 +1,6 @@
 package com.fpf.smartscan.core.media
 
 import com.fpf.smartscan.core.concepts.ConceptManager
-import com.fpf.smartscan.core.data.mappers.toMetadata
 import com.fpf.smartscan.core.data.media.MediaMetadataRepository
 import com.fpf.smartscan.core.jobs.MediaProcessingJob
 import com.fpf.smartscan.core.jobs.Queue
@@ -58,16 +57,16 @@ class MediaJobManager(
 
     suspend fun trash(items: List<MediaItem>){
         val trashedItems = items.map{it.copy(isTrashed = true)}
-        mediaMetadataRepository.update(trashedItems.map{it.toMetadata()})
+        mediaMetadataRepository.update(trashedItems.map{it})
     }
 
     suspend fun restore(items: List<MediaItem>){
         val trashedItems = items.map{it.copy(isTrashed = false)}
-        mediaMetadataRepository.update(trashedItems.map{it.toMetadata()})
+        mediaMetadataRepository.update(trashedItems.map{it})
     }
 
     private suspend fun updateDescriptionAndConceptLinksJob(updatedMedia: MediaItem){
-        mediaMetadataRepository.update(updatedMedia.toMetadata())
+        mediaMetadataRepository.update(updatedMedia)
 
         val updatedEmbed = createAndUpdateDescriptionEmbed(updatedMedia)
         if (updatedEmbed == null) {

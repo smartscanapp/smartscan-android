@@ -1,8 +1,8 @@
 package com.fpf.smartscan.core.data.paging
 
-import com.fpf.smartscan.core.media.MediaMetadata
+import com.fpf.smartscan.core.media.MediaItem
 
 data class MediaPage(
-    val items: List<MediaMetadata>,
+    val items: List<MediaItem>,
     val nextKey: Int?
 )

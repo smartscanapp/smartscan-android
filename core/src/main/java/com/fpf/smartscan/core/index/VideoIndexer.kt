@@ -7,7 +7,7 @@ import android.util.Log
 import com.fpf.smartscan.core.media.videos.frames.TemporalDHashFramerSelector
 import com.fpf.smartscan.core.media.videos.frames.VideoFrameSelector
 import com.fpf.smartscan.core.data.media.MediaMetadataRepository
-import com.fpf.smartscan.core.media.MediaMetadata
+import com.fpf.smartscan.core.media.MediaItem
 import com.fpf.smartscansdk.core.embeddings.Embedding
 import com.fpf.smartscansdk.core.embeddings.StoredEmbedding
 import com.fpf.smartscansdk.core.embeddings.EmbeddingStore
@@ -35,11 +35,11 @@ class VideoIndexer(
     private val frameSelector: VideoFrameSelector = TemporalDHashFramerSelector(),
     private val context: Context,
     concurrency: Concurrency,
-    listener: ProcessorListener<MediaMetadata>? = null,
+    listener: ProcessorListener<MediaItem>? = null,
     batchSize: Int = 10,
-): BatchProcessor<MediaMetadata, Pair<MediaMetadata, Embedding>>( listener, concurrency, batchSize){
+): BatchProcessor<MediaItem, Pair<MediaItem, Embedding>>( listener, concurrency, batchSize){
 
-    override suspend fun onBatchComplete( batch: List<Pair<MediaMetadata, Embedding>>) {
+    override suspend fun onBatchComplete( batch: List<Pair<MediaItem, Embedding>>) {
         val embedsToStore = batch.map{
             StoredEmbedding(it.first.id, it.first.dateAdded, it.second)
         }
@@ -49,7 +49,7 @@ class VideoIndexer(
         }
     }
 
-    override suspend fun onProcess(item: MediaMetadata): Pair<MediaMetadata, Embedding> {
+    override suspend fun onProcess(item: MediaItem): Pair<MediaItem, Embedding> {
         val contentUri = ContentUris.withAppendedId(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, item.id)
 
         val selectedFrames = frameSelector.selectFrames(
@@ -85,7 +85,7 @@ class VideoIndexer(
         return Pair(item, embedding)
     }
 
-    suspend fun index(items: List<MediaMetadata>): ProcessorResult{
+    suspend fun index(items: List<MediaItem>): ProcessorResult{
         mediaMetadataRepository.insert(items)
         return run(items)
     }

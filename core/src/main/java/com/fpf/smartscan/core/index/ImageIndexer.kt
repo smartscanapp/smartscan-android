@@ -4,7 +4,7 @@ import android.content.ContentUris
 import android.content.Context
 import android.provider.MediaStore
 import com.fpf.smartscan.core.data.media.MediaMetadataRepository
-import com.fpf.smartscan.core.media.MediaMetadata
+import com.fpf.smartscan.core.media.MediaItem
 import com.fpf.smartscansdk.core.embeddings.Embedding
 import com.fpf.smartscansdk.core.embeddings.StoredEmbedding
 import com.fpf.smartscansdk.core.embeddings.EmbeddingStore
@@ -26,11 +26,11 @@ class ImageIndexer(
     private val mediaMetadataRepository: MediaMetadataRepository,
     private val context: Context,
     concurrency: Concurrency,
-    listener: ProcessorListener<MediaMetadata>? = null,
+    listener: ProcessorListener<MediaItem>? = null,
     batchSize: Int = 10,
-): BatchProcessor<MediaMetadata, Pair<MediaMetadata, Embedding>>( listener, concurrency, batchSize){
+): BatchProcessor<MediaItem, Pair<MediaItem, Embedding>>( listener, concurrency, batchSize){
 
-    override suspend fun onBatchComplete(batch: List<Pair<MediaMetadata, Embedding>>) {
+    override suspend fun onBatchComplete(batch: List<Pair<MediaItem, Embedding>>) {
         val embedsToStore = batch.map{
             StoredEmbedding(it.first.id, it.first.dateAdded, it.second)
         }
@@ -40,7 +40,7 @@ class ImageIndexer(
         }
     }
 
-    override suspend fun onProcess(item: MediaMetadata): Pair<MediaMetadata, Embedding> {
+    override suspend fun onProcess(item: MediaItem): Pair<MediaItem, Embedding> {
         val contentUri = ContentUris.withAppendedId(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, item.id)
         val bitmap = getBitmapFromUri(context.applicationContext, contentUri, maxImageSize)
         val output = embedder.embed(bitmap)
@@ -48,7 +48,7 @@ class ImageIndexer(
         return Pair(item, embedding)
     }
 
-    suspend fun index(items: List<MediaMetadata>): ProcessorResult{
+    suspend fun index(items: List<MediaItem>): ProcessorResult{
         mediaMetadataRepository.insert(items)
         return run(items)
     }
