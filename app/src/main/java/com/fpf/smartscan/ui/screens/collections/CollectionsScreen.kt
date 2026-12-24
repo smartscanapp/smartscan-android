@@ -51,7 +51,6 @@ import com.fpf.smartscan.ui.components.modals.SelectorModal
 import com.fpf.smartscan.ui.components.common.SlideRevealBox
 import com.fpf.smartscan.ui.components.modals.TextInputModal
 import com.fpf.smartscan.ui.screens.collections.CollectionsViewModel.Companion.TOP_N
-import kotlinx.coroutines.FlowPreview
 import com.fpf.smartscan.R
 import androidx.compose.ui.res.stringResource
 import com.fpf.smartscan.events.CollectionEventType
@@ -69,7 +68,6 @@ import com.fpf.smartscan.ui.components.common.Grid
 import org.koin.compose.viewmodel.koinViewModel
 
 
-@OptIn(FlowPreview::class)
 @Composable
 fun CollectionsScreen(
     isMainScanRequired: Boolean,
@@ -78,6 +76,7 @@ fun CollectionsScreen(
     onViewCollection: (MediaCollection) -> Unit,
     onNavigateToSettings: () -> Unit,
     onNavigateToRecyclingBin: () -> Unit,
+    onBenchmarkClusters: (() -> Unit)? = null,
     viewModel: CollectionsViewModel = koinViewModel(),
     ) {
 
@@ -109,17 +108,28 @@ fun CollectionsScreen(
         ActionConfig( label = stringResource(R.string.rename_action), { isRenamingCollection = true }, enabled = state.selection.selectedItems.size == 1, icon = Icons.Filled.DriveFileRenameOutline),
         ActionConfig(label = stringResource(R.string.delete_action), { isDeletingCollection = true }, enabled = isTagCollection, icon = Icons.Filled.Delete)
     )
-
-    val menuActions: List<MenuActionConfig> = listOf(
-        MenuActionConfig.Button(
-            label = stringResource(R.string.title_recycle_bin),
-            onClick = { onNavigateToRecyclingBin() },
-        ),
-        MenuActionConfig.Button(
-            label = stringResource(R.string.title_settings),
-            onClick = { onNavigateToSettings() },
-        ),
-    )
+    val menuActions: List<MenuActionConfig> = buildList {
+        if (onBenchmarkClusters != null) {
+            add(
+                MenuActionConfig.Button(
+                    label = "Run cluster benchmark",
+                    onClick = { onBenchmarkClusters() },
+                ),
+            )
+        }
+        addAll(
+            listOf(
+                MenuActionConfig.Button(
+                    label = stringResource(R.string.title_recycle_bin),
+                    onClick = { onNavigateToRecyclingBin() },
+                ),
+                MenuActionConfig.Button(
+                    label = stringResource(R.string.title_settings),
+                    onClick = { onNavigateToSettings() },
+                ),
+            ),
+        )
+    }
 
     val spaceNotAllowedMessage = stringResource(R.string.alert_space_not_allowed)
 

@@ -1,5 +1,6 @@
 package com.fpf.smartscan
 
+import android.util.Log
 import android.widget.Toast
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
@@ -30,6 +31,8 @@ import com.fpf.smartscan.navigation.BottomNavigationBar
 import com.fpf.smartscan.navigation.NavDataKeys
 import com.fpf.smartscan.navigation.TopBarState
 import com.fpf.smartscan.core.search.SemanticSearchQuery
+import com.fpf.smartscan.notifications.NotificationChannels
+import com.fpf.smartscan.notifications.showNotification
 import com.fpf.smartscan.ui.components.ScanLoadingView
 import com.fpf.smartscan.ui.components.ScanModal
 import com.fpf.smartscan.ui.components.UpdatePopUp
@@ -142,6 +145,18 @@ fun Main(
         }
     }
 
+    LaunchedEffect(Unit) {
+        mainViewModel.benchmarkResult.collect { res ->
+            val resultMessage = "macroPrecision=${res.macroPrecision}, macroRecall=${res.macroRecall}"
+            Log.i("benchmarkResult", "benchmarkResult=$res")
+            showNotification(context,
+                title= "Cluster benchmark results",
+                text= resultMessage,
+                channelId = NotificationChannels.INDEX,
+            )
+        }
+    }
+
     if(isUpdatePopUpVisible || modelDownloadRequired){
         when {
             isUpdatePopUpVisible -> UpdatePopUp(
@@ -227,6 +242,7 @@ fun Main(
                             },
                             onNavigateToSettings = { navController.navigate(Routes.SETTINGS) },
                             onNavigateToRecyclingBin = { navController.navigate(Routes.BIN) },
+                            onBenchmarkClusters = { mainViewModel.runClusterBenchmark()}
                             )
                     }
                     composable(
