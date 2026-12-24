@@ -43,13 +43,21 @@ android {
 
 }
 
+val useLocalSmartScan = providers.gradleProperty("useLocalSmartScan")
+    .map(String::toBoolean)
+    .getOrElse(false)
+
 
 dependencies {
     api(libs.androidx.core.ktx)
     api(libs.androidx.documentfile)
 
     // SmartScan SDK
-    api(libs.smartscan.ml)
+    if (useLocalSmartScan) {
+        api(libs.smartscan.ml.local)
+    } else {
+        api(libs.smartscan.ml)
+    }
 
     // crypto
     implementation(libs.tink.android)
