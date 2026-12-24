@@ -98,6 +98,9 @@ fun Main(
     val downloadFailedMessage = stringResource(R.string.model_download_failed)
 
     var hasStoragePermission by remember { mutableStateOf(false) }
+    var pendingIntentSearchQuery by remember {
+        mutableStateOf(intentSearchQuery)
+    }
 
     LaunchedEffect(Unit) {
         hasStoragePermission = getStorageAccess(context) != StorageAccess.Denied
@@ -203,10 +206,13 @@ fun Main(
                             mediaViewModel = mediaViewModel,
                             appSettings = settingsViewModel.appSettings,
                             onTopBarChange = { topBarState.value = it },
-                            intentSearchQuery = intentSearchQuery,
+                            externalSearchQuery = pendingIntentSearchQuery,
                             hasIndexedImages = hasIndexedImages,
                             hasIndexedVideos = hasIndexedVideos,
                             hasStoragePermission = hasStoragePermission,
+                            onIntentSearchComplete = {
+                                pendingIntentSearchQuery = null
+                            },
                             onIndex = {
                                 if(!isIndexing) {
                                     requiredMediaTypeToIndex = it

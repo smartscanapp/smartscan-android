@@ -89,7 +89,8 @@ fun SearchScreen(
     onViewCollection: (MediaCollection) -> Unit,
     onNavigateToRecyclingBin: () -> Unit,
     onTopBarChange: (TopBarState) -> Unit,
-    intentSearchQuery: SemanticSearchQuery? = null,
+    onIntentSearchComplete: () -> Unit,
+    externalSearchQuery: SemanticSearchQuery? = null,
     searchViewModel: SearchViewModel = koinViewModel(),
     mediaViewModel: MediaViewModel = koinViewModel(),
 ) {
@@ -271,7 +272,10 @@ fun SearchScreen(
     }
 
     LaunchedEffect(Unit) {
-        intentSearchQuery?.let { searchViewModel.externalSearch(it) }
+        externalSearchQuery?.let {
+            searchViewModel.externalSearch(it)
+            onIntentSearchComplete()
+        }
     }
 
     LaunchedEffect(Unit) {
