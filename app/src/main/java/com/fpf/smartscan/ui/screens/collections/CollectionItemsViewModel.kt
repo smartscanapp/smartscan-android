@@ -12,14 +12,12 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.paging.Pager
 import androidx.paging.PagingConfig
-import androidx.paging.PagingData
 import androidx.paging.cachedIn
 import com.fpf.smartscan.R
 import com.fpf.smartscan.core.cluster.ClusterManager
 import com.fpf.smartscan.constants.PrefsKeys
 import com.fpf.smartscan.core.collections.MediaCollection
-import com.fpf.smartscan.core.data.paging.TagPagingSource
-import com.fpf.smartscan.core.data.paging.ClusterPagingSource
+import com.fpf.smartscan.core.data.paging.CollectionPagingSource
 import com.fpf.smartscan.core.data.mappers.toItem
 import com.fpf.smartscan.core.data.media.MediaMetadataRepository
 import com.fpf.smartscan.events.CollectionItemEvent
@@ -40,7 +38,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -76,10 +73,10 @@ class CollectionItemsViewModel(
                         enablePlaceholders = false
                     ),
                     pagingSourceFactory = {
-                        TagPagingSource(
+                        CollectionPagingSource(
                             filter = filters,
                             sortBy=sortBy,
-                            tagId = collection?.id,
+                            collection = collection,
                             mediaMetadataRepository = mediaMetadataRepository,
                         )
                     }
@@ -100,10 +97,10 @@ class CollectionItemsViewModel(
                         enablePlaceholders = false
                     ),
                     pagingSourceFactory = {
-                        ClusterPagingSource(
+                        CollectionPagingSource(
                             filter = filters,
                             sortBy=sortBy,
-                            clusterId = collection?.id,
+                            collection = collection,
                             mediaMetadataRepository = mediaMetadataRepository,
                         )
                     }
