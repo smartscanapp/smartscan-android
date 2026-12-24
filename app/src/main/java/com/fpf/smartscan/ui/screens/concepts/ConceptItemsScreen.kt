@@ -35,6 +35,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.paging.LoadState
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.fpf.smartscan.R
 import com.fpf.smartscan.core.concepts.Concept
@@ -70,6 +71,8 @@ fun ConceptItemsScreen(
 
     val state by viewModel.state.collectAsState()
     val conceptItems = viewModel.conceptItems.collectAsLazyPagingItems()
+    val isEmpty = conceptItems.loadState.refresh is LoadState.NotLoading && conceptItems.itemCount == 0
+
     val playerPool = remember(context) {
         PlayerPool(
             List(2) {
@@ -192,7 +195,7 @@ fun ConceptItemsScreen(
             verticalArrangement = Arrangement.Top
         ) {
             ConceptItemsList(
-                isVisible = conceptItems.itemCount > 0,
+                isVisible = !isEmpty,
                 items = conceptItems,
                 playerPool = playerPool,
                 onItemClick = { viewModel.onAction(ConceptItemsAction.SetMediaToView(it)) },
@@ -205,7 +208,7 @@ fun ConceptItemsScreen(
             )
 
             EmptyItemsScreen(
-                isVisible = conceptItems.itemCount == 0
+                isVisible = isEmpty
             )
         }
     }
