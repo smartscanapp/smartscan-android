@@ -98,6 +98,7 @@ class ClusterManager(
             .sortedBy { it.id }
             .associate { it.id to it.embedding}
         )
+        Log.d(TAG, "merges=${result.merges}")
         updateClustersAndAssign(result, existingClusters.keys, unclusterItems)
     }
 
@@ -225,6 +226,12 @@ class ClusterManager(
             ClusterCrossRef(clusterId = it.value, mediaId = it.key, mediaType = mediaType)
         }
         clusterCrossRefRepository.upsertClusterCrossRefs(crossRefs)
+
+        clusterResult.merges?.let { merges ->
+            for ((primaryCluster, secondaryClusters) in merges.entries){
+                merge(primaryCluster, secondaryClusters)
+            }
+        }
     }
 
     private suspend fun insertCluster(embed: StoredEmbedding, metadata: StoredClusterMetadata){
