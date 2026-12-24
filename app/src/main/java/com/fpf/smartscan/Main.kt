@@ -202,16 +202,24 @@ fun Main(
                     startDestination = mainRoute,
                 ) {
                     composable(Routes.EXPLORE) {
+                        val query =
+                            navController.previousBackStackEntry?.savedStateHandle?.get<SemanticSearchQuery.Image>(
+                                NavDataKeys.SEARCH_QUERY
+                            )
                         SearchScreen(
                             mediaViewModel = mediaViewModel,
                             appSettings = settingsViewModel.appSettings,
                             onTopBarChange = { topBarState.value = it },
-                            externalSearchQuery = pendingIntentSearchQuery,
+                            externalSearchQuery = query?: pendingIntentSearchQuery,
                             hasIndexedImages = hasIndexedImages,
                             hasIndexedVideos = hasIndexedVideos,
                             hasStoragePermission = hasStoragePermission,
-                            onIntentSearchComplete = {
+                            onExternalSearchComplete = {
                                 pendingIntentSearchQuery = null
+
+                                navController.currentBackStackEntry
+                                    ?.savedStateHandle
+                                    ?.remove<SemanticSearchQuery>(NavDataKeys.SEARCH_QUERY)
                             },
                             onIndex = {
                                 if(!isIndexing) {
@@ -261,6 +269,12 @@ fun Main(
                             collection = collection,
                             appSettings = settingsViewModel.appSettings,
                             onBack = { navController.popBackStack() },
+                            onSearch = { query ->
+                                navController.currentBackStackEntry
+                                    ?.savedStateHandle
+                                    ?.set(NavDataKeys.SEARCH_QUERY, query)
+                                navController.navigate(Routes.EXPLORE)
+                            },
                             onViewCollection = { collection ->
                                 navController.currentBackStackEntry
                                     ?.savedStateHandle

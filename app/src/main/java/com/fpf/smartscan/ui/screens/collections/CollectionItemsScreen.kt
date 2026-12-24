@@ -59,6 +59,7 @@ import com.fpf.smartscan.core.collections.MediaCollection
 import com.fpf.smartscan.core.media.MediaItem
 import com.fpf.smartscan.core.media.MediaType
 import com.fpf.smartscan.core.media.format
+import com.fpf.smartscan.core.search.SemanticSearchQuery
 import com.fpf.smartscan.navigation.TopBarState
 import com.fpf.smartscan.settings.AppSettings
 import com.fpf.smartscan.ui.components.common.SelectionHeaderRow
@@ -75,6 +76,7 @@ import com.fpf.smartscan.ui.components.media.MediaViewer
 import com.fpf.smartscan.ui.components.modals.TextInputModal
 import com.fpf.smartscan.ui.components.pickers.OptionPicker
 import com.fpf.smartscan.ui.components.placeholders.EmptyItemsScreen
+import com.fpf.smartscan.ui.screens.search.SearchAction
 import com.fpf.smartscan.ui.shared.MediaViewModel
 import kotlinx.coroutines.flow.StateFlow
 import org.koin.compose.viewmodel.koinViewModel
@@ -84,6 +86,7 @@ fun CollectionItemsScreen(
     appSettings: StateFlow<AppSettings>,
     collection: MediaCollection?,
     onTopBarChange: (TopBarState) -> Unit,
+    onSearch: (SemanticSearchQuery.Image) -> Unit,
     onViewCollection: (MediaCollection) -> Unit,
     onBack: () -> Unit,
     mediaViewModel: MediaViewModel = koinViewModel(),
@@ -176,6 +179,15 @@ fun CollectionItemsScreen(
     )
 
     val moreActions: List<MenuActionConfig> = listOf(
+        MenuActionConfig.Button(
+            label = stringResource(R.string.search_action),
+            onClick = {
+                val item = state.selection.selectedItems.firstOrNull()
+                val query = item?.let{SemanticSearchQuery.Image(it.uri, MediaType.IMAGE)}
+                query?.let{ onSearch(it) }
+            },
+            enabled = state.selection.selectedItems.size == 1 && state.selection.selectedItems.first().type == MediaType.IMAGE
+        ),
          MenuActionConfig.Button(
              label = stringResource(R.string.copy_to_clipboard_action),
              onClick = { viewModel.onAction(CollectionItemAction.CopyMedia(clipboard, context)) },
