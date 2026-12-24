@@ -68,10 +68,6 @@ class CollectionItemsViewModel(
         .map { Triple(it.filter, it.sortBy, it.collection) }
         .distinctUntilChanged()
         .flatMapLatest { (filters, sortBy, collection) ->
-
-            if (collection?.id == null) {
-                flowOf(PagingData.empty())
-            } else {
                 Pager(
                     config = PagingConfig(
                         pageSize = 50,
@@ -83,13 +79,12 @@ class CollectionItemsViewModel(
                         TagPagingSource(
                             filter = filters,
                             sortBy=sortBy,
-                            tagId = collection.id,
+                            tagId = collection?.id,
                             mediaMetadataRepository = mediaMetadataRepository,
                         )
                     }
                 ).flow
             }
-        }
         .cachedIn(viewModelScope)
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -97,9 +92,6 @@ class CollectionItemsViewModel(
         .map { Triple(it.filter, it.sortBy, it.collection) }
         .distinctUntilChanged()
         .flatMapLatest { (filters, sortBy, collection) ->
-            if (collection?.id == null) {
-                flowOf(PagingData.empty())
-            } else {
                 Pager(
                     config = PagingConfig(
                         pageSize = 50,
@@ -111,13 +103,12 @@ class CollectionItemsViewModel(
                         ClusterPagingSource(
                             filter = filters,
                             sortBy=sortBy,
-                            clusterId = collection.id,
+                            clusterId = collection?.id,
                             mediaMetadataRepository = mediaMetadataRepository,
                         )
                     }
                 ).flow
             }
-        }
         .cachedIn(viewModelScope)
 
     val tagCollections: StateFlow<List<MediaCollection>> = tagManager.allCollectionsFlow

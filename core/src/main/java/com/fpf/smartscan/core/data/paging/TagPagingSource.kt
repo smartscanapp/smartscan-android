@@ -8,9 +8,10 @@ import com.fpf.smartscan.core.search.SortBy
 class TagPagingSource(
     filter: BaseMediaFilter = BaseMediaFilter(),
     sortBy: SortBy = SortBy.Date(),
-    private val tagId: Long,
+    private val tagId: Long?,
     private val mediaMetadataRepository: MediaMetadataRepository,
 ) : MediaItemPagingSource(filter = filter, sortBy = sortBy) {
+
 
     override suspend fun getMediaItems(
         filter: MediaFilter,
@@ -18,6 +19,8 @@ class TagPagingSource(
         pageSize: Int,
         offset: Int
     ): MediaPage {
+        if(tagId == null) return MediaPage(emptyList(), null)
+
         val items = mediaMetadataRepository.getByTag(
             tagId,
             mediaType = filter.mediaType,

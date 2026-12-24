@@ -8,7 +8,7 @@ import com.fpf.smartscan.core.search.SortBy
 class ClusterPagingSource(
     filter: BaseMediaFilter = BaseMediaFilter(),
     sortBy: SortBy = SortBy.Date(),
-    private val clusterId: Long,
+    private val clusterId: Long?,
     private val mediaMetadataRepository: MediaMetadataRepository,
 ) : MediaItemPagingSource(filter = filter, sortBy = sortBy) {
 
@@ -18,6 +18,8 @@ class ClusterPagingSource(
         pageSize: Int,
         offset: Int
     ): MediaPage {
+        if(clusterId == null) return MediaPage(emptyList(), null)
+
         val items = mediaMetadataRepository.getByCluster(
             clusterId,
             type = filter.mediaType,
