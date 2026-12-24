@@ -7,6 +7,8 @@ import androidx.core.net.toUri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.application
 import androidx.lifecycle.viewModelScope
+import androidx.work.WorkInfo
+import androidx.work.WorkManager
 import com.fpf.smartscan.cloud.index.CloudImageIndexListener
 import com.fpf.smartscan.constants.PrefsKeys
 import com.fpf.smartscan.core.benchmark.ClusterTagMetricsBenchmark
@@ -32,10 +34,12 @@ import com.fpf.smartscansdk.core.embeddings.FileEmbeddingStore
 import com.fpf.smartscansdk.ml.models.ModelName
 import com.fpf.smartscansdk.ml.models.ModelRegistry
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.util.concurrent.TimeUnit
@@ -74,8 +78,14 @@ class MainViewModel(
     private val _hasIndexedVideos = MutableStateFlow<Boolean?>(null)
     val hasIndexedImages: StateFlow<Boolean?> = _hasIndexedImages
     val hasIndexedVideos: StateFlow<Boolean?> = _hasIndexedVideos
-    private val _runningMediaTypes = MutableStateFlow<Set<MediaType>>(setOf())
-    val runningMediaTypes: StateFlow<Set<MediaType>> = _runningMediaTypes
+
+    private val workManager = WorkManager.getInstance(application)
+
+    val isIndexing: Flow<Boolean> = workManager
+        .getWorkInfosForUniqueWorkFlow(IndexWorker.ONE_TIME_WORKER_NAME)
+        .map { workInfos ->
+            workInfos.any { it.state == WorkInfo.State.RUNNING }
+        }
 
     val versionName: String? = try {
         val packageInfo = application.packageManager.getPackageInfo(application.packageName, 0)
@@ -156,7 +166,6 @@ class MainViewModel(
     fun index(mediaTypes: List<MediaType>){
         val storageAccess = getStorageAccess(getApplication())
         if (storageAccess != StorageAccess.Denied) {
-            _runningMediaTypes.update { mediaTypes.toSet()}
             IndexWorker.index(getApplication(), mediaTypes, IndexJobType.LOCAL)
         }
     }
@@ -171,7 +180,6 @@ class MainViewModel(
                 }
             }
             viewModelScope.launch {
-                _runningMediaTypes.update { mediaTypes.toSet()}
                 IndexWorker.rebuildIndex(getApplication(), mediaTypeToEmbedStore, clusterManager)
             }
         }
@@ -180,7 +188,6 @@ class MainViewModel(
     fun startConceptIndexing(mediaTypes: List<MediaType>){
         val storageAccess = getStorageAccess(getApplication())
         if (storageAccess != StorageAccess.Denied) {
-            _runningMediaTypes.update { mediaTypes.toSet()}
             IndexWorker.index(getApplication(), mediaTypes, IndexJobType.CLOUD)
         }
     }
@@ -195,16 +202,13 @@ class MainViewModel(
             MediaType.VIDEO -> _hasIndexedVideos.value = videoEmbedStore.exists
         }
         resetIndexingState(mediaType)
-        _runningMediaTypes.update { it - mediaType}
     }
 
     fun onCloudIndexingFinished(mediaType: MediaType) {
         resetCloudIndexingState(mediaType)
-        _runningMediaTypes.update { it - mediaType}
     }
     fun cancelIndexing(){
         cancelWorker(application, IndexWorker.ONE_TIME_WORKER_NAME, null)
-        _runningMediaTypes.update { emptySet()}
     }
 
     fun runClusterBenchmark(){

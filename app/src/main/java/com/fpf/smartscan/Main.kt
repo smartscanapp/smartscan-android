@@ -82,11 +82,7 @@ fun Main(
     val cloudImageIndexStatus by mainViewModel.cloudImageIndexStatus.collectAsState()
     val hasIndexedImages by mainViewModel.hasIndexedImages.collectAsState()
     val hasIndexedVideos by mainViewModel.hasIndexedVideos.collectAsState()
-    val runningMediaTypes by mainViewModel.runningMediaTypes.collectAsState()
-    val isIndexing = imageIndexStatus == IndexingStatus.ACTIVE ||
-            videoIndexStatus == IndexingStatus.ACTIVE ||
-            cloudImageIndexStatus == IndexingStatus.ACTIVE ||
-            runningMediaTypes.isNotEmpty()
+    val isIndexing by mainViewModel.isIndexing.collectAsState(false)
 
     var showFirstScanModal by remember { mutableStateOf(false) }
     var showScanAndRebuildModal by remember { mutableStateOf(false) }
