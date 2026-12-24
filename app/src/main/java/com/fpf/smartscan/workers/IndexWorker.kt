@@ -276,7 +276,7 @@ class IndexWorker(context: Context, workerParams: WorkerParameters) :
                 val indexCompleteTitle = applicationContext.getString(R.string.notif_title_index_complete)
                 val notificationText = "Total ${mediaType.name.lowercase()}s indexed: ${processorResult.totalProcessed}, Time: ${minutes}m ${seconds}s"
 
-                if(!isBackgroundScan || processorResult.totalProcessed > 0 ) {
+                if(!isBackgroundScan && mediaType in mediaTypes || processorResult.totalProcessed > 0 ) {
                     showNotification(applicationContext, indexCompleteTitle, text = notificationText, channelId = NotificationChannels.INDEX, id=notificationId)
                 }
                 if(processorResult.totalProcessed > 0 && mediaType == MediaType.IMAGE) {
@@ -301,7 +301,7 @@ class IndexWorker(context: Context, workerParams: WorkerParameters) :
                 val (minutes, seconds) = getTimeInMinutesAndSeconds(processorResult.timeElapsed)
                 val indexCompleteTitle = applicationContext.getString(R.string.notif_title_index_complete)
                 val notificationText = "Total ${mediaType.name.lowercase()}s indexed: ${processorResult.totalProcessed}, Time: ${minutes}m ${seconds}s"
-                if(!isBackgroundScan || processorResult.totalProcessed > 0 ){
+                if(!isBackgroundScan && mediaType in mediaTypes || processorResult.totalProcessed > 0 ){
                     showNotification(applicationContext, indexCompleteTitle, text=notificationText, channelId = NotificationChannels.INDEX, id=notificationId)
                 }
             }
