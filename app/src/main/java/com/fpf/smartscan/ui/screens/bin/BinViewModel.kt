@@ -46,9 +46,7 @@ class BinViewModel(
         .map {it.trashedIds to it.filter}
         .distinctUntilChanged()
         .flatMapLatest { (trashedIds, filters) ->
-            if (trashedIds.isEmpty()) {
-                flowOf(PagingData.empty())
-            } else {
+
                 Pager(
                     config = PagingConfig(
                         pageSize = 50,
@@ -65,7 +63,6 @@ class BinViewModel(
                     }
                 ).flow
             }
-        }
         .cachedIn(viewModelScope)
 
 
