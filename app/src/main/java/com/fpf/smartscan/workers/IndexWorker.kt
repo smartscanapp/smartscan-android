@@ -56,7 +56,9 @@ class IndexWorker(context: Context, workerParams: WorkerParameters) :
         const val PERIODIC_WORKER_NAME = TAG // For backward compatibility
         private const val MEDIA_TYPES_KEY = "MEDIA_TYPES_KEY"
         private const val INDEX_JOB_TYPE_KEY = "INDEX_JOB_TYPE_KEY"
-        private const val NOTIFICATION_ID = 300
+        private const val NOTIFICATION_ID = 0
+        private const val IMAGE_NOTIFICATION_ID = 100
+        private const val VIDEO_NOTIFICATION_ID = 300
 
         private const val IMAGE_SERVICE_THRESHOLD = 1000
         private const val VIDEO_SERVICE_THRESHOLD = 150
@@ -264,13 +266,18 @@ class IndexWorker(context: Context, workerParams: WorkerParameters) :
     }
 
     private fun handleLocalIndexResult(processorResult: ProcessorResult, mediaType: MediaType, processedImageIds: List<Long>){
+        val notificationId = when(mediaType){
+            MediaType.VIDEO -> VIDEO_NOTIFICATION_ID
+            MediaType.IMAGE -> IMAGE_NOTIFICATION_ID
+        }
         when(processorResult){
             is ProcessorResult.Success -> {
                 val (minutes, seconds) = getTimeInMinutesAndSeconds(processorResult.timeElapsed)
                 val indexCompleteTitle = applicationContext.getString(R.string.notif_title_index_complete)
                 val notificationText = "Total ${mediaType.name.lowercase()}s indexed: ${processorResult.totalProcessed}, Time: ${minutes}m ${seconds}s"
+
                 if(!isBackgroundScan || processorResult.totalProcessed > 0 ) {
-                    showNotification(applicationContext, indexCompleteTitle, text = notificationText, channelId = NotificationChannels.INDEX, id=NOTIFICATION_ID + 1)
+                    showNotification(applicationContext, indexCompleteTitle, text = notificationText, channelId = NotificationChannels.INDEX, id=notificationId)
                 }
                 if(processorResult.totalProcessed > 0 && mediaType == MediaType.IMAGE) {
                     DedupeWorker.run(applicationContext,  processedImageIds)
@@ -279,19 +286,23 @@ class IndexWorker(context: Context, workerParams: WorkerParameters) :
             is ProcessorResult.Failure -> {
                 val title = applicationContext.getString(R.string.notif_title_index_error_service, mediaType.name.lowercase().replaceFirstChar { it.uppercase() })
                 val content = applicationContext.getString(R.string.notif_content_index_error_service)
-                showNotification(applicationContext, title, text=content, channelId = NotificationChannels.INDEX, id=NOTIFICATION_ID + 1)
+                showNotification(applicationContext, title, text=content, channelId = NotificationChannels.INDEX, id=notificationId)
             }
         }
     }
 
     private fun handleCloudIndexResult(processorResult: ProcessorResult, mediaType: MediaType){
+        val notificationId = when(mediaType){
+            MediaType.VIDEO -> VIDEO_NOTIFICATION_ID
+            MediaType.IMAGE -> IMAGE_NOTIFICATION_ID
+        }
         when(processorResult){
             is ProcessorResult.Success -> {
                 val (minutes, seconds) = getTimeInMinutesAndSeconds(processorResult.timeElapsed)
                 val indexCompleteTitle = applicationContext.getString(R.string.notif_title_index_complete)
                 val notificationText = "Total ${mediaType.name.lowercase()}s indexed: ${processorResult.totalProcessed}, Time: ${minutes}m ${seconds}s"
                 if(!isBackgroundScan || processorResult.totalProcessed > 0 ){
-                    showNotification(applicationContext, indexCompleteTitle, text=notificationText, channelId = NotificationChannels.INDEX, id=NOTIFICATION_ID + 1)
+                    showNotification(applicationContext, indexCompleteTitle, text=notificationText, channelId = NotificationChannels.INDEX, id=notificationId)
                 }
             }
             is ProcessorResult.Failure -> {
@@ -301,7 +312,7 @@ class IndexWorker(context: Context, workerParams: WorkerParameters) :
                     is AppException.RateLimit -> applicationContext.getString(R.string.notif_content_index_error_rate_limit)
                     else -> applicationContext.getString(R.string.notif_content_index_error_service)
                 }
-                showNotification(applicationContext, title, text=content, channelId = NotificationChannels.INDEX, id=NOTIFICATION_ID + 1)
+                showNotification(applicationContext, title, text=content, channelId = NotificationChannels.INDEX, id=notificationId)
             }
         }
     }
