@@ -64,9 +64,6 @@ class ConceptItemsViewModel(
         .map { Triple(it.filter, it.sortBy, it.concept) }
         .distinctUntilChanged()
         .flatMapLatest { (filters, sortBy, concept) ->
-            if (concept?.id == null) {
-                flowOf(PagingData.empty())
-            } else {
                 Pager(
                     config = PagingConfig(
                         pageSize = 50,
@@ -78,12 +75,11 @@ class ConceptItemsViewModel(
                         ConceptPagingSource(
                             sortBy=sortBy,
                             filter = filters,
-                            conceptId = concept.id,
+                            conceptId = concept?.id,
                             mediaMetadataRepository = mediaMetadataRepository,
                         )
                     }
                 ).flow
-            }
         }
         .cachedIn(viewModelScope)
 

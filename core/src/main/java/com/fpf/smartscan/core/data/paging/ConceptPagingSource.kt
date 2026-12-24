@@ -8,7 +8,7 @@ import com.fpf.smartscan.core.search.SortBy
 class ConceptPagingSource(
     filter: BaseMediaFilter = BaseMediaFilter(),
     sortBy: SortBy = SortBy.Date(),
-    private val conceptId: Long,
+    private val conceptId: Long?,
     private val mediaMetadataRepository: MediaMetadataRepository,
 ) : MediaItemPagingSource(filter = filter, sortBy = sortBy) {
 
@@ -18,6 +18,8 @@ class ConceptPagingSource(
         pageSize: Int,
         offset: Int
     ): MediaPage {
+        if(conceptId == null) return MediaPage(emptyList(), null)
+
         val items = when (sortBy) {
             is SortBy.Date -> mediaMetadataRepository.getByConceptSortedByDate(
                 conceptId,
