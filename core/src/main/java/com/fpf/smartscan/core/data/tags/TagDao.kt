@@ -25,6 +25,16 @@ interface TagDao {
     @Query("SELECT * FROM media_tag WHERE id in (:ids)")
     suspend fun getByIds(ids: List<Long>): List<TagEntity>
 
+    @Query(
+        """
+    SELECT DISTINCT tag.*
+    FROM media_tag AS tag
+    INNER JOIN tag_crossref AS crossref
+        ON tag.id = crossref.tagId
+    WHERE crossref.mediaType = :mediaType
+    """
+    )
+    suspend fun getTagsByMediaType(mediaType: MediaType): List<TagEntity>
 
     @Query(
         """

@@ -18,6 +18,7 @@ class TagRepository(private val dao: TagDao) {
      suspend fun getCollections(tagIds: List<Long>): List<MediaCollection> = dao.getCollections(tagIds).map{ it.toDomain()}
 
      suspend fun getAllTags(): List<Tag> = dao.getAll().map{it.toDomain()}
+     suspend fun get(mediaType: MediaType): List<Tag> = dao.getTagsByMediaType(mediaType).map{it.toDomain()}
 
      suspend fun getTagsByName(names: List<String>): List<Tag> = dao.getByNames(names).map{it.toDomain()}
 
