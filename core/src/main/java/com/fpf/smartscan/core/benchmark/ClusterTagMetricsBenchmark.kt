@@ -31,18 +31,18 @@ class ClusterTagMetricsBenchmark(
     private val mediaRepository: MediaMetadataRepository,
 ) {
 
-    suspend fun getBenchmarkData(tagIds: List<Long>): List<TagBenchmarkData> =
+    suspend fun getBenchmarkData(tagIds: List<Long>, mediaType: MediaType): List<TagBenchmarkData> =
         tagIds.distinct().map { tagId ->
 
             val mediaIds = mediaRepository.getIdsByTag(
                 tagId = tagId,
-                mediaType = MediaType.VIDEO,
+                mediaType = mediaType,
                 isDuplicate = false,
             ).toSet()
 
             val clusterVotes = mediaRepository.getClusterVotesByTag(
                 tagId = tagId,
-                mediaType = MediaType.VIDEO,
+                mediaType = mediaType,
             )
 
             TagBenchmarkData(
@@ -52,8 +52,8 @@ class ClusterTagMetricsBenchmark(
             )
         }
 
-    suspend fun run(tagIds: List<Long>): ClusterTagMetricsBenchmarkResult {
-        val benchmarkData = getBenchmarkData(tagIds)
+    suspend fun run(tagIds: List<Long>, mediaType: MediaType, ): ClusterTagMetricsBenchmarkResult {
+        val benchmarkData = getBenchmarkData(tagIds, mediaType)
         val clusterCache = mutableMapOf<Long, Set<Long>>()
 
         val metrics = benchmarkData.map { data ->
@@ -64,7 +64,7 @@ class ClusterTagMetricsBenchmark(
                 clusterCache.getOrPut(clusterId) {
                     mediaRepository.getByCluster(
                         clusterId = clusterId,
-                        mediaType = MediaType.VIDEO,
+                        mediaType = mediaType,
                         isDuplicate = false,
                     ).mapTo(mutableSetOf()) { it.id }
                 }

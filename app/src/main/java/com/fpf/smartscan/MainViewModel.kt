@@ -103,7 +103,7 @@ class MainViewModel(
     private val _isUpdatePopUpVisible = MutableStateFlow(storedVersion != versionName && storedVersion != null)
     val  isUpdatePopUpVisible: StateFlow<Boolean> = _isUpdatePopUpVisible
 
-    private val _benchmarkResult = MutableSharedFlow<ClusterTagMetricsBenchmarkResult>()
+    private val _benchmarkResult = MutableSharedFlow<Map<MediaType, ClusterTagMetricsBenchmarkResult>>()
     val  benchmarkResult = _benchmarkResult.asSharedFlow()
 
     fun closeUpdatePopUp(){
@@ -211,14 +211,17 @@ class MainViewModel(
         cancelWorker(application, IndexWorker.ONE_TIME_WORKER_NAME, null)
     }
 
-    fun runClusterBenchmark(){
+    fun runClusterBenchmark() {
         viewModelScope.launch(Dispatchers.IO) {
             val tags = tagManager.getCollections().map { it.id }
             val bm = ClusterTagMetricsBenchmark(mediaMetadataRepository)
-            val result = bm.run(tags)
-            _benchmarkResult.emit(result)
-        }
 
+            val results = listOf(MediaType.VIDEO, MediaType.IMAGE).associateWith { mediaType ->
+                bm.run(tags, mediaType)
+            }
+
+            _benchmarkResult.emit(results)
+        }
     }
 
     private fun resetIndexingState(mediaType: MediaType){

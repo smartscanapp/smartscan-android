@@ -145,14 +145,19 @@ fun Main(
     }
 
     LaunchedEffect(Unit) {
-        mainViewModel.benchmarkResult.collect { res ->
-            val resultMessage = "macroPrecision=${res.macroPrecision}, macroRecall=${res.macroRecall}"
-            Log.i("benchmarkResult", "benchmarkResult=$res")
-            showNotification(context,
-                title= "Cluster benchmark results",
-                text= resultMessage,
-                channelId = NotificationChannels.INDEX,
-            )
+        mainViewModel.benchmarkResult.collect { results ->
+            results.entries.forEachIndexed { idx, (mediaType, res) ->
+                val resultMessage = "$mediaType: macroPrecision=${res.macroPrecision}, macroRecall=${res.macroRecall}"
+                Log.i("benchmarkResult", "benchmarkResult[$mediaType]=$res")
+
+                showNotification(
+                    context,
+                    title = "Cluster benchmark results",
+                    text = resultMessage,
+                    channelId = NotificationChannels.INDEX,
+                    id = idx,
+                )
+            }
         }
     }
 
