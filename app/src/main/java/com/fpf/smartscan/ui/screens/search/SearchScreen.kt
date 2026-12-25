@@ -46,6 +46,7 @@ import com.fpf.smartscan.core.collections.MediaCollection
 import com.fpf.smartscan.core.media.MediaItem
 import com.fpf.smartscan.core.media.MediaType
 import com.fpf.smartscan.core.media.format
+import com.fpf.smartscan.core.search.MediaRequest
 import com.fpf.smartscan.navigation.TopBarState
 import com.fpf.smartscan.core.search.SemanticSearchQuery
 import com.fpf.smartscan.settings.AppSettings
@@ -414,6 +415,7 @@ fun SearchScreen(
                  )
                  FilterControls(
                      modifier = Modifier.padding( bottom = 16.dp),
+                     mediaTypeFilterEnabled = state.mediaRequest !is MediaRequest.DuplicatesOnly,
                      mediaTypeFilter = state.filter.mediaType,
                      dateFilter = state.filter.startDate,
                      mediaTypeOptions = mediaTypeOptions,

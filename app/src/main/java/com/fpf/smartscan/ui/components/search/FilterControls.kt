@@ -37,8 +37,9 @@ fun FilterControls(
     dateOptions: List<Pair<String, Long?>>,
     onMediaTypeChange: (MediaType?) -> Unit,
     onDateChange: (Long?) -> Unit,
-    modifier: Modifier = Modifier
-) {
+    modifier: Modifier = Modifier,
+    mediaTypeFilterEnabled: Boolean = true,
+    ) {
     Row(
         modifier = modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -47,7 +48,8 @@ fun FilterControls(
             label = stringResource(R.string.media_type_title),
             selectedOption = mediaTypeFilter,
             options = mediaTypeOptions,
-            onClick = onMediaTypeChange
+            onClick = onMediaTypeChange,
+            enabled = mediaTypeFilterEnabled
         )
         FilterCategory(
             label = "Date",
@@ -64,8 +66,9 @@ private fun <T>FilterCategory(
     selectedOption: T?,
     options: List<Pair<String, T?>>,
     onClick: (T?) -> Unit,
-    modifier: Modifier = Modifier
-) {
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    ) {
     var expanded by rememberSaveable { mutableStateOf(false) }
     val actions = options.map{(label, value ) ->  MenuActionConfig.Button(
         label=label,
@@ -74,12 +77,12 @@ private fun <T>FilterCategory(
     ) }
 
     val categoryLabel = options.find{it.second == selectedOption}?.first?: label
-
+    val color = if(enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(0.7f)
     Box{
         Row(
             modifier = modifier
                 .clip(MaterialTheme.shapes.medium)
-                .clickable { expanded = true }
+                .clickable(enabled=enabled) { expanded = true }
                 .padding(horizontal = 8.dp)
             ,
             horizontalArrangement = Arrangement.Center,
@@ -88,10 +91,10 @@ private fun <T>FilterCategory(
             Text(
                 text=categoryLabel,
                 style= MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary
+                color = color
             )
             Icon(
-                tint = MaterialTheme.colorScheme.primary,
+                tint = color,
                 imageVector = Icons.Filled.ArrowDropDown,
                 contentDescription = "menu"
             )

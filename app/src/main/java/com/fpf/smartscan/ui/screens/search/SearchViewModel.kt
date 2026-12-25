@@ -332,7 +332,9 @@ class SearchViewModel(
     }
 
     private fun duplicatesSearch(): MediaRequest.DuplicatesOnly {
-        val query = MediaRequest.DuplicatesOnly(filter = _state.value.filter)
+        val filter = _state.value.filter.copy(mediaType = MediaType.IMAGE) // only images supported
+        _state.update { it.copy(filter = filter) }
+        val query = MediaRequest.DuplicatesOnly(filter = filter)
         return query
     }
 
