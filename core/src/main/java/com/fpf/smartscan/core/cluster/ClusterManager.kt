@@ -93,12 +93,12 @@ class ClusterManager(
         } else {
             getDefaultThreshold(existingClusters)
         }
-        val clusterer = IncrementalClusterer(existingClusters =( existingClusters.values + seeds).associateBy { it.clusterId }, defaultThreshold = defaultThreshold, similarityAlpha = 0.975f)
+        val clusterer = IncrementalClusterer(clusterStatsTopK = 20, existingClusters =( existingClusters.values + seeds).associateBy { it.clusterId }, defaultThreshold = defaultThreshold, similarityAlpha = 0.975f)
         val result = clusterer.cluster(unclusterItemEmbeds
             .sortedBy { it.id }
             .associate { it.id to it.embedding}
         )
-        Log.d(TAG, "merges=${result.merges}")
+//        Log.d(TAG, "merges=${result.merges}")
         updateClustersAndAssign(result, existingClusters.keys, unclusterItems)
     }
 
