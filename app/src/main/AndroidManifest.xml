@@ -68,5 +68,9 @@
                 <data android:mimeType="image/*"/>
             </intent-filter>
         </activity>
+        <provider
+            android:name="ai.onnxruntime.TelemetryInitializer"
+            android:authorities="${applicationId}.onnxruntime_telemetry_initializer"
+            tools:node="remove" />
     </application>
 </manifest>
