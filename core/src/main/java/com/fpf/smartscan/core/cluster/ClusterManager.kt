@@ -40,6 +40,8 @@ class ClusterManager(
         private const val MAX_SAMPLE_SIZE: Int = 5000
         private const val SEED: Int = 72
 
+        private val CLUSTER_STATS_TOP_K: Int? = null
+
         const val TAG = "ClusterManager"
     }
 
@@ -78,7 +80,7 @@ class ClusterManager(
     override suspend fun getCollections(): List<MediaCollection> = allCollectionsFlow.first()
 
     suspend fun cluster(unclusterItems: Map<Long, MediaType>, seeds: List<Cluster> = emptyList() ) {
-        val (unclusteredImages, unclusteredVideos) = unclusterItems.keys.partition { unclusterItems[it] == MediaType.IMAGE }
+        val [unclusteredImages, unclusteredVideos] = unclusterItems.keys.partition { unclusterItems[it] == MediaType.IMAGE }
         val unclusterItemEmbeds = mutableListOf<StoredEmbedding>()
         unclusterItemEmbeds.addAll(imageEmbedStore.get(unclusteredImages))
         unclusterItemEmbeds.addAll(videoEmbedStore.get(unclusteredVideos))
@@ -93,11 +95,17 @@ class ClusterManager(
         } else {
             getDefaultThreshold(existingClusters)
         }
-        val clusterer = IncrementalClusterer(clusterStatsTopK = 20, existingClusters =( existingClusters.values + seeds).associateBy { it.clusterId }, defaultThreshold = defaultThreshold, similarityAlpha = 0.975f)
-        val result = clusterer.cluster(unclusterItemEmbeds
-            .sortedBy { it.id }
-            .associate { it.id to it.embedding}
+        val sortedItems = unclusterItemEmbeds.sortedBy { it.id }
+
+        val clusterer = IncrementalClusterer(
+            clusterStatsTopK = CLUSTER_STATS_TOP_K,
+            existingClusters =( existingClusters.values + seeds).associateBy { it.clusterId },
+            defaultThreshold = defaultThreshold,
+            similarityAlpha = 0.975f,
+            temporalWeight = 0.05f,
+            itemTimestamps = sortedItems.associate { it.id to it.date}
         )
+        val result = clusterer.cluster(sortedItems.associate { it.id to it.embedding})
 //        Log.d(TAG, "merges=${result.merges}")
         updateClustersAndAssign(result, existingClusters.keys, unclusterItems)
     }
@@ -111,12 +119,12 @@ class ClusterManager(
             return
         }
 
-        val (imageCrossRefs, videoCrossRefs) = clusterCrossRefs.partition{it.mediaType == MediaType.IMAGE}
+        val [imageCrossRefs, videoCrossRefs] = clusterCrossRefs.partition{it.mediaType == MediaType.IMAGE}
         val embeddings = mutableListOf<Embedding>()
         embeddings.addAll(imageEmbedStore.get(imageCrossRefs.map{it.mediaId}).map {it.embedding})
         embeddings.addAll(videoEmbedStore.get(videoCrossRefs.map{it.mediaId}).map{it.embedding})
 
-        val (prototypeEmbedding, meanSim, stdSim) = computeClusterMetrics(embeddings)
+        val [prototypeEmbedding, meanSim, stdSim] = computeClusterMetrics(embeddings)
         val oldStoredEmbed = clusterEmbedStore.get(clusterId)?: error("Cluster embedding not found")
         val updatedStoredEmbed = oldStoredEmbed.copy(embedding = prototypeEmbedding)
         val clusterMetadata = clusterMetadataRepository.getMetadata(clusterId)?: return
@@ -126,7 +134,7 @@ class ClusterManager(
     }
 
     suspend fun seedCluster(items: Set<MediaItem>, name: String): Cluster {
-        val (meta, embed ) = createCluster(items, name)
+        val [meta, embed] = createCluster(items, name)
         return Cluster(
             clusterId = meta.clusterId,
             embedding = embed.embedding,
@@ -145,7 +153,7 @@ class ClusterManager(
     }
 
     suspend fun createNewClusterAndMoveItems(items: Set<MediaItem>, newClusterLabel: String, oldClusterId: Long){
-        val (metadata, embed) = createCluster(items, newClusterLabel)
+        val [metadata, embed] = createCluster(items, newClusterLabel)
         insertCluster(embed, metadata)
         assign(items, metadata.clusterId)
         sync(oldClusterId)
@@ -177,7 +185,7 @@ class ClusterManager(
     }
 
     private suspend fun updateClustersAndAssign(clusterResult: ClusterResult, existingClusterIds: Set<Long>, mediaTypeMap: Map<Long, MediaType>) {
-        val (existingClusters, newClusters) = clusterResult.clusters.values.partition { it.clusterId in existingClusterIds }
+        val [existingClusters, newClusters] = clusterResult.clusters.values.partition { it.clusterId in existingClusterIds }
 
         val existingMetadata = existingClusters.map {
             StoredClusterMetadata(
@@ -228,7 +236,7 @@ class ClusterManager(
         clusterCrossRefRepository.upsertClusterCrossRefs(crossRefs)
 
         clusterResult.merges?.let { merges ->
-            for ((primaryCluster, secondaryClusters) in merges.entries){
+            for ([primaryCluster, secondaryClusters] in merges.entries){
                 merge(primaryCluster, secondaryClusters)
             }
         }
@@ -240,13 +248,13 @@ class ClusterManager(
     }
 
     private suspend fun createCluster(items: Set<MediaItem>, clusterLabel: String?): Pair<StoredClusterMetadata, StoredEmbedding>{
-        val (images, videos) = items.partition { it.type == MediaType.IMAGE }
+        val [images, videos] = items.partition { it.type == MediaType.IMAGE }
         val itemEmbeds = buildList {
             addAll(imageEmbedStore.get(images.map{it.id}))
             addAll(videoEmbedStore.get(videos.map{it.id}))
         }
         val clusterId = generateId()
-        val (metadata, prototype ) = if(itemEmbeds.size == 1) {
+        val [metadata, prototype] = if(itemEmbeds.size == 1) {
             val defaultThreshold = getDefaultThreshold(getAllClusters())
             val meta = StoredClusterMetadata(
                 clusterId = clusterId,
@@ -258,7 +266,7 @@ class ClusterManager(
             val prototypeEmbedding = itemEmbeds.first().embedding
             Pair(meta, prototypeEmbedding)
         }else{
-            val (prototypeEmbedding, meanSim, stdSim) = computeClusterMetrics(itemEmbeds.map { it.embedding })
+            val [prototypeEmbedding, meanSim, stdSim] = computeClusterMetrics(itemEmbeds.map { it.embedding })
 
             val meta = StoredClusterMetadata(
                 clusterId = clusterId,
@@ -279,11 +287,13 @@ class ClusterManager(
 
     private fun getDefaultThresholdFromSample(items: List<StoredEmbedding>, n: Int): Float{
         val sample = getSample(items, n)
-        val clusterer = IncrementalClusterer(defaultThreshold = 0.6f)
-        val result = clusterer.cluster(sample
-            .sortedBy { it.id }
-            .associate { it.id to it.embedding}
+        val sortedItems = sample.sortedBy { it.id }
+        val clusterer = IncrementalClusterer(
+            clusterStatsTopK = CLUSTER_STATS_TOP_K,
+            defaultThreshold = 0.6f,
+            itemTimestamps = sortedItems.associate { it.id to it.date}
         )
+        val result = clusterer.cluster(sortedItems.associate { it.id to it.embedding})
         return getDefaultThreshold(result.clusters)
     }
 
