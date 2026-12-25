@@ -11,8 +11,8 @@ import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import com.fpf.smartscan.cloud.index.CloudImageIndexListener
 import com.fpf.smartscan.constants.PrefsKeys
-import com.fpf.smartscan.core.benchmark.ClusterTagMetricsBenchmark
-import com.fpf.smartscan.core.benchmark.ClusterTagMetricsBenchmarkResult
+import com.fpf.smartscan.core.benchmark.ClusterBenchmark
+import com.fpf.smartscan.core.benchmark.ClusterBenchmarkResult
 import com.fpf.smartscan.core.cluster.ClusterManager
 import com.fpf.smartscan.core.data.DataSyncHelper
 import com.fpf.smartscan.core.models.ModelRepository
@@ -103,7 +103,7 @@ class MainViewModel(
     private val _isUpdatePopUpVisible = MutableStateFlow(storedVersion != versionName && storedVersion != null)
     val  isUpdatePopUpVisible: StateFlow<Boolean> = _isUpdatePopUpVisible
 
-    private val _benchmarkResult = MutableSharedFlow<Map<MediaType, ClusterTagMetricsBenchmarkResult>>()
+    private val _benchmarkResult = MutableSharedFlow<Map<MediaType, ClusterBenchmarkResult>>()
     val  benchmarkResult = _benchmarkResult.asSharedFlow()
 
     fun closeUpdatePopUp(){
@@ -214,7 +214,7 @@ class MainViewModel(
     fun runClusterBenchmark() {
         viewModelScope.launch(Dispatchers.IO) {
             val tags = tagManager.getCollections().map { it.id }
-            val bm = ClusterTagMetricsBenchmark(mediaMetadataRepository)
+            val bm = ClusterBenchmark(mediaMetadataRepository)
 
             val results = listOf(MediaType.VIDEO, MediaType.IMAGE).associateWith { mediaType ->
                 bm.run(tags, mediaType)
