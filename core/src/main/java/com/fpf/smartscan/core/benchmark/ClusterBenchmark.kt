@@ -5,8 +5,8 @@ import com.fpf.smartscan.core.data.clusters.ClusterVote
 import com.fpf.smartscan.core.data.media.MediaMetadataRepository
 import com.fpf.smartscan.core.media.MediaType
 
-data class ClusterTagMetric(
-    val tagId: Long,
+data class ClusterLabelMetric(
+    val labelId: Long,
     val clusterId: Long?,
     val truePositives: Int,
     val falsePositives: Int,
@@ -15,45 +15,51 @@ data class ClusterTagMetric(
     val recall: Float,
 )
 
-data class ClusterTagMetricsBenchmarkResult(
-    val tagMetrics: List<ClusterTagMetric>,
+data class ClusterBenchmarkResult(
+    val labelMetrics: List<ClusterLabelMetric>,
     val macroPrecision: Float,
     val macroRecall: Float,
 )
 
-data class TagBenchmarkData(
-    val tagId: Long,
+data class LabelBenchmarkData(
+    val labelId: Long,
     val mediaIds: Set<Long>,
     val clusterVotes: List<ClusterVote>,
 )
 
-class ClusterTagMetricsBenchmark(
+class ClusterBenchmark(
     private val mediaRepository: MediaMetadataRepository,
 ) {
 
-    suspend fun getBenchmarkData(tagIds: List<Long>, mediaType: MediaType): List<TagBenchmarkData> =
-        tagIds.distinct().map { tagId ->
+    suspend fun getLabelBenchmarkData(
+        labelIds: List<Long>,
+        mediaType: MediaType,
+    ): List<LabelBenchmarkData> =
+        labelIds.distinct().map { labelId ->
 
             val mediaIds = mediaRepository.getIdsByTag(
-                tagId = tagId,
+                tagId = labelId,
                 mediaType = mediaType,
                 isDuplicate = false,
             ).toSet()
 
             val clusterVotes = mediaRepository.getClusterVotesByTag(
-                tagId = tagId,
+                tagId = labelId,
                 mediaType = mediaType,
             )
 
-            TagBenchmarkData(
-                tagId = tagId,
+            LabelBenchmarkData(
+                labelId = labelId,
                 mediaIds = mediaIds,
                 clusterVotes = clusterVotes,
             )
         }
 
-    suspend fun run(tagIds: List<Long>, mediaType: MediaType, ): ClusterTagMetricsBenchmarkResult {
-        val benchmarkData = getBenchmarkData(tagIds, mediaType)
+    suspend fun run(
+        labelIds: List<Long>,
+        mediaType: MediaType,
+    ): ClusterBenchmarkResult {
+        val benchmarkData = getLabelBenchmarkData(labelIds, mediaType)
         val clusterCache = mutableMapOf<Long, Set<Long>>()
 
         val metrics = benchmarkData.map { data ->
@@ -77,8 +83,8 @@ class ClusterTagMetricsBenchmark(
             val falsePositives = clusterMediaIds.size - truePositives
             val falseNegatives = data.mediaIds.size - truePositives
 
-            ClusterTagMetric(
-                tagId = data.tagId,
+            ClusterLabelMetric(
+                labelId = data.labelId,
                 clusterId = bestClusterId,
                 truePositives = truePositives,
                 falsePositives = falsePositives,
@@ -100,8 +106,8 @@ class ClusterTagMetricsBenchmark(
             it.truePositives + it.falseNegatives > 0
         }
 
-        return ClusterTagMetricsBenchmarkResult(
-            tagMetrics = metrics,
+        return ClusterBenchmarkResult(
+            labelMetrics = metrics,
             macroPrecision = validMetrics.map { it.precision }
                 .average().toFloatOrZero(),
             macroRecall = validMetrics.map { it.recall }
