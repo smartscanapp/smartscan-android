@@ -113,6 +113,13 @@ fun SearchScreen(
         stringResource(R.string.placeholders_search_by_tag),
         stringResource(R.string.placeholders_search_by_tag_query),
         )
+
+
+    val isDuplicateOnlySearch = state.mediaRequest is MediaRequest.DuplicatesOnly
+    val isRecentSearchesVisible = state.recentSearches.isNotEmpty()
+            && searchViewModel.searchFieldState.text.isBlank()
+            && state.queryImage == null
+            && !isDuplicateOnlySearch
     val searchResultsVisible = searchResults.itemCount > 0
     val searchEnabled =  hasStoragePermission && !state.loading
     var mediaItems by remember {mutableStateOf<List<MediaItem>?>(null)}
@@ -409,13 +416,13 @@ fun SearchScreen(
                      onPasteImage = { searchViewModel.onAction(SearchAction.SetQueryImageAndSearch(it)) },
                      onClearRequest = { searchViewModel.onAction(SearchAction.Reset(resetRequest = true)) },
                      onFocusedChange = { showRecentSearches = it },
-                     searchBarPlaceholders = searchBarPlaceholders,
+                     searchBarPlaceholders = if(isDuplicateOnlySearch) listOf("Searching duplicates") else searchBarPlaceholders,
                      onSearch = { searchViewModel.onAction(SearchAction.Search()) },
                      onUploadImage = { imagePickerLauncher.launch("image/*") },
                  )
                  FilterControls(
                      modifier = Modifier.padding( bottom = 16.dp),
-                     mediaTypeFilterEnabled = state.mediaRequest !is MediaRequest.DuplicatesOnly,
+                     mediaTypeFilterEnabled = !isDuplicateOnlySearch,
                      mediaTypeFilter = state.filter.mediaType,
                      dateFilter = state.filter.startDate,
                      mediaTypeOptions = mediaTypeOptions,
@@ -431,7 +438,7 @@ fun SearchScreen(
 
                  RecentSearchesList(
                      modifier = Modifier.padding(horizontal = 8.dp),
-                     isVisible = state.recentSearches.isNotEmpty() && searchViewModel.searchFieldState.text.isBlank() && state.queryImage == null,
+                     isVisible = isRecentSearchesVisible,
                      recentSearches = state.recentSearches.toList(),
                      onSelect = {
                          searchViewModel.searchFieldState.edit { replace(0, searchViewModel.searchFieldState.text.length, it) }
