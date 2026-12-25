@@ -12,6 +12,7 @@ plugins {
 extensions.configure<ApplicationExtension> {
     namespace = "com.fpf.smartscan"
     compileSdk = 37
+    compileSdkMinor = 2
 
     defaultConfig {
         applicationId = "com.fpf.smartscan"

@@ -9,9 +9,8 @@ plugins {
 
 android {
     namespace = "com.fpf.smartscan.core"
-    compileSdk {
-        version = release(37)
-    }
+    compileSdk = 37
+    compileSdkMinor = 2
 
     packaging {
         resources.excludes.addAll(

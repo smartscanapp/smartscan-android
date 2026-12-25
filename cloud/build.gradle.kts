@@ -7,9 +7,8 @@ plugins {
 
 android {
     namespace = "com.fpf.smartscan.cloud"
-    compileSdk {
-        version = release(37)
-    }
+    compileSdk = 37
+    compileSdkMinor = 2
 
     defaultConfig {
         minSdk = 28
