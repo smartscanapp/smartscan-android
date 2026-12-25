@@ -29,7 +29,10 @@ data class LabelBenchmarkData(
 
 class ClusterBenchmark(
     private val mediaRepository: MediaMetadataRepository,
-) {
+    private val labelIds: List<Long>,
+    private val mediaType: MediaType,
+) : Benchmark<List<LabelBenchmarkData>, ClusterBenchmarkResult> {
+
 
     suspend fun getLabelBenchmarkData(
         labelIds: List<Long>,
@@ -55,14 +58,14 @@ class ClusterBenchmark(
             )
         }
 
-    suspend fun run(
-        labelIds: List<Long>,
-        mediaType: MediaType,
-    ): ClusterBenchmarkResult {
-        val benchmarkData = getLabelBenchmarkData(labelIds, mediaType)
+    override suspend fun getData(): List<LabelBenchmarkData> {
+        return getLabelBenchmarkData(labelIds, mediaType)
+    }
+
+    override suspend fun run(data: List<LabelBenchmarkData>): ClusterBenchmarkResult {
         val clusterCache = mutableMapOf<Long, Set<Long>>()
 
-        val metrics = benchmarkData.map { data ->
+        val metrics = data.map { data ->
 
             val bestClusterId = data.clusterVotes.firstOrNull()?.clusterId
 

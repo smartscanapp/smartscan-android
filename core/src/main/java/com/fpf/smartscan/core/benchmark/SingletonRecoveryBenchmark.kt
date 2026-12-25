@@ -44,45 +44,30 @@ data class SingletonRecoveryBenchmarkResult(
 class SingletonRecoveryBenchmark(
     private val mediaRepository: MediaMetadataRepository,
     private val imageEmbedStore: FileEmbeddingStore,
+    private val roleModelLabelId: Long,
+    private val candidateLabelId: Long,
+    private val negativeLabelId: Long,
+    private val mediaType: MediaType,
     private val k: Float = 2f,
     private val relaxation: Float = 0.5f
-) {
+) : Benchmark<SingletonRecoveryBenchmarkData, SingletonRecoveryBenchmarkResult> {
 
     companion object {
         private const val TAG = "SingletonRecoveryBenchmark"
     }
 
-    suspend fun getBenchmarkData(
-        roleModelLabelId: Long,
-        candidateLabelId: Long,
-        negativeLabelId: Long,
-        mediaType: MediaType,
-    ): SingletonRecoveryBenchmarkData {
 
-        suspend fun load(labelId: Long): List<Pair<Long, Embedding>> {
-            val ids = mediaRepository.getIdsByTag(
-                tagId = labelId,
-                mediaType = mediaType,
-                isDuplicate = false,
-            )
-
-            return imageEmbedStore.get(ids).map {
-                it.id to it.embedding
-            }
-        }
-
-        return SingletonRecoveryBenchmarkData(
-            roleModelLabelId = roleModelLabelId,
-            candidateLabelId = candidateLabelId,
-            negativeLabelId = negativeLabelId,
-            roleModelEmbeddings = load(roleModelLabelId),
-            candidateEmbeddings = load(candidateLabelId),
-            negativeEmbeddings = load(negativeLabelId),
+    override suspend fun getData(): SingletonRecoveryBenchmarkData {
+        return getBenchmarkData(
+            roleModelLabelId,
+            candidateLabelId,
+            negativeLabelId,
+            mediaType,
         )
     }
 
-    fun run(data: SingletonRecoveryBenchmarkData): SingletonRecoveryBenchmarkResult {
 
+    override suspend fun run(data: SingletonRecoveryBenchmarkData): SingletonRecoveryBenchmarkResult {
         fun distribution(scores: List<Float>): SimilarityDistribution {
             val mean = scores.average().toFloat()
 
@@ -175,6 +160,35 @@ class SingletonRecoveryBenchmark(
             roleModelDistribution = rolePrototype,
             validationScores = validationScores.sortedBy { it.second },
             negativeScores = negativeScores.sortedBy { it.second },
+        )
+    }
+
+    private suspend fun getBenchmarkData(
+        roleModelLabelId: Long,
+        candidateLabelId: Long,
+        negativeLabelId: Long,
+        mediaType: MediaType,
+    ): SingletonRecoveryBenchmarkData {
+
+        suspend fun load(labelId: Long): List<Pair<Long, Embedding>> {
+            val ids = mediaRepository.getIdsByTag(
+                tagId = labelId,
+                mediaType = mediaType,
+                isDuplicate = false,
+            )
+
+            return imageEmbedStore.get(ids).map {
+                it.id to it.embedding
+            }
+        }
+
+        return SingletonRecoveryBenchmarkData(
+            roleModelLabelId = roleModelLabelId,
+            candidateLabelId = candidateLabelId,
+            negativeLabelId = negativeLabelId,
+            roleModelEmbeddings = load(roleModelLabelId),
+            candidateEmbeddings = load(candidateLabelId),
+            negativeEmbeddings = load(negativeLabelId),
         )
     }
 
