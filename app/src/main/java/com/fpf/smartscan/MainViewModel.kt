@@ -215,6 +215,10 @@ class MainViewModel(
         viewModelScope.launch(Dispatchers.IO) {
             val tags = tagManager.getCollections().map { it.id }
             val bm = ClusterBenchmark(mediaMetadataRepository)
+            clusterManager.deleteAllClusters(application)
+            clusterManager.cluster(
+                mediaMetadataRepository.getUnclusteredItemIds()
+            )
 
             val results = listOf(MediaType.VIDEO, MediaType.IMAGE).associateWith { mediaType ->
                 bm.run(tags, mediaType)
