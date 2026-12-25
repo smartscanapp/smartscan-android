@@ -2,6 +2,7 @@ package com.fpf.smartscan
 
 import android.app.Application
 import android.content.SharedPreferences
+import android.util.Log
 import androidx.core.content.edit
 import androidx.core.net.toUri
 import androidx.lifecycle.AndroidViewModel
@@ -211,9 +212,13 @@ class MainViewModel(
         cancelWorker(application, IndexWorker.ONE_TIME_WORKER_NAME, null)
     }
 
-    fun runClusterBenchmark() {
+    fun runClusterBenchmark(verbose: Boolean = false) {
         viewModelScope.launch(Dispatchers.IO) {
-            val tags = tagManager.getCollections().map { it.id }
+            val tags = tagManager.getCollections()
+            if(verbose){
+                Log.d(TAG, "Tags:\n${tags.joinToString("\n") { "id=${it.id}, name=${it.name}" }}")
+            }
+            val tagIds = tags.map { it.id }
             val bm = ClusterBenchmark(mediaMetadataRepository)
             clusterManager.deleteAllClusters(application)
             clusterManager.cluster(
@@ -221,7 +226,7 @@ class MainViewModel(
             )
 
             val results = listOf(MediaType.VIDEO, MediaType.IMAGE).associateWith { mediaType ->
-                bm.run(tags, mediaType)
+                bm.run(tagIds, mediaType)
             }
 
             _benchmarkResult.emit(results)
