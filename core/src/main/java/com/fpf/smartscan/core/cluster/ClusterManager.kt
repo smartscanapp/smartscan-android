@@ -383,11 +383,22 @@ class ClusterManager(
             addAll(videoEmbedStore.get(roleModelVideos).map { it.embedding })
         }
 
-        val candidates = result.clusters
-            .filter { it.value.metadata.prototypeSize == 1 }
+        val candidates = mutableMapOf<Long, Cluster>()
+        val others = mutableMapOf<Long, Cluster>()
 
+        result.clusters.forEach { (key, value) ->
+            if (value.metadata.prototypeSize == 1) {
+                candidates[key] = value
+            } else {
+                others[key] = value
+            }
+        }
         val candidateItems = result.assignments
             .filterValues { it in candidates.keys }
+            .keys
+
+        val otherItems = result.assignments
+            .filterValues { it in others.keys }
             .keys
 
         val candidateImages = candidateItems
@@ -420,6 +431,7 @@ class ClusterManager(
                 candidatePrototype.toQInt8Embed(),
                 topK = Int.MAX_VALUE,
                 threshold = Float.NEGATIVE_INFINITY,
+                ids = otherItems.map { it.first }.toSet(),
                 includeSims = true
             ).toSimsMap()
         }
@@ -435,8 +447,7 @@ class ClusterManager(
                     Triple(id, MediaType.VIDEO, sim)
                 })
             }
-        }.sortedByDescending { it.third }
-            .takeLast(candidates.size)
+        }.sortedByDescending { it.third }.takeLast(candidates.size)
 
         val unrelatedEmbeddings = buildMap {
             unrelatedScores.forEach { [id, type, _] ->
@@ -447,6 +458,7 @@ class ClusterManager(
         }
 
         if (candidateEmbeddings.size < 2 || roleModelEmbeddings.isEmpty() || unrelatedEmbeddings.isEmpty()) {
+            Log.w(TAG, "Insufficient embeddings: candidates=${candidateEmbeddings.size}, roleModels=${roleModelEmbeddings.size}, unrelated=${unrelatedEmbeddings.size}")
             return null
         }
 
