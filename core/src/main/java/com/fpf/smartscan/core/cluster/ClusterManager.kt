@@ -359,7 +359,7 @@ class ClusterManager(
         k: Float = 2f,
         relaxation: Float = 0.5f,
         split: Float = 0.5f,
-    ): AdaptiveClusterValidationResult<MediaTypedItemId>? {
+    ): AdaptiveClusterValidationResult<TypedMediaId>? {
 
 
         val roleModel = result.clusters.values
@@ -400,10 +400,10 @@ class ClusterManager(
 
         val candidateEmbeddings = buildMap {
             imageEmbedStore.get(candidateImages).forEach {
-                put(MediaTypedItemId(it.id, MediaType.IMAGE), it.embedding)
+                put(TypedMediaId(it.id, MediaType.IMAGE), it.embedding)
             }
             videoEmbedStore.get(candidateVideos).forEach {
-                put(MediaTypedItemId(it.id, MediaType.VIDEO), it.embedding)
+                put(TypedMediaId(it.id, MediaType.VIDEO), it.embedding)
             }
         }
 
@@ -442,7 +442,7 @@ class ClusterManager(
             unrelatedScores.forEach { [id, type, _] ->
                 val store = if (type == MediaType.IMAGE) imageEmbedStore else videoEmbedStore
                 val embedding = store.get(listOf(id)).first()
-                put(MediaTypedItemId(id, type), embedding.embedding)
+                put(TypedMediaId(id, type), embedding.embedding)
             }
         }
 
