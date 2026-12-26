@@ -10,8 +10,10 @@ import com.fpf.smartscan.core.data.mappers.toIncrementalClusterMetadata
 import com.fpf.smartscan.core.embeds.EmbeddingStoresFilesQuant
 import com.fpf.smartscan.core.media.MediaItem
 import com.fpf.smartscan.core.media.MediaType
+import com.fpf.smartscan.core.search.toSimsMap
 import com.fpf.smartscan.core.utils.reservoirSample
 import com.fpf.smartscansdk.core.cluster.Cluster
+import com.fpf.smartscansdk.core.cluster.ClusterId
 import com.fpf.smartscansdk.core.cluster.ClusterResult
 import com.fpf.smartscansdk.core.cluster.IncrementalClusterer
 import com.fpf.smartscansdk.core.embeddings.Embedding
@@ -105,7 +107,75 @@ class ClusterManager(
             temporalWeight = 0.05f,
             itemTimestamps = sortedItems.associate { it.id to it.date}
         )
-        val result = clusterer.cluster(sortedItems.associate { it.id to it.embedding})
+        var result = clusterer.cluster(sortedItems.associate { it.id to it.embedding})
+        val singletons = result.clusters.filter { it.value.metadata.prototypeSize == 1 }
+        if (singletons.isNotEmpty()) {
+            val roleModel = result.clusters.values
+                .filter { it.metadata.prototypeSize >= 5 }
+                .maxByOrNull { it.metadata.meanSimilarity }
+
+            val roleModelItems = result.assignments
+                .filterValues { it == roleModel?.clusterId }
+                .keys.toList()
+
+            val candidates = result.clusters.values
+                .filter { it.metadata.prototypeSize == 1 }
+
+            val candidateClusters = candidates.map { it.clusterId }.toSet()
+
+            val candidateItems = result.assignments
+                .filterValues { it in candidateClusters }
+                .keys.toList()
+
+            val roleModelEmbeds = (
+                    imageEmbedStore.get(roleModelItems) +
+                            videoEmbedStore.get(roleModelItems)
+                    ).map { it.embedding }
+
+            val candidateEmbeds = (
+                    imageEmbedStore.get(candidateItems) +
+                            videoEmbedStore.get(candidateItems)
+                    )
+
+            val candidatePrototype = generatePrototypeEmbedding(
+                candidates.map { it.embedding }
+            )
+
+            val unrelatedIds = imageEmbedStore.query(
+                candidatePrototype.toQInt8Embed(),
+                Int.MAX_VALUE,
+                threshold = 0f,
+                includeSims = true
+            ).toSimsMap()
+                .entries.toList()
+                .takeLast(candidates.size)
+                .map { it.key }
+
+            val negativeEmbeds = (
+                    imageEmbedStore.get(unrelatedIds) +
+                            videoEmbedStore.get(unrelatedIds)
+                    ).map { it.id to it.embedding }
+
+            val fitResult = adaptiveClusterFitting(
+                roleModelEmbeddings = roleModelEmbeds,
+                candidateEmbeddings = candidateEmbeds.map { it.id to it.embedding },
+                negativeEmbeddings = negativeEmbeds
+            )
+
+            fitResult.log()
+
+            val acceptedItems = fitResult.accepted.toMap().keys.associateWith { MediaType.IMAGE }
+
+            if (acceptedItems.isNotEmpty()) {
+                val cluster = seedCluster(acceptedItems, null)
+
+                result = result.copy(
+                    clusters = result.clusters + (cluster.clusterId to cluster),
+                    assignments = result.assignments +
+                            acceptedItems.keys.associateWith { cluster.clusterId }
+                )
+            }
+        }
 //        Log.d(TAG, "merges=${result.merges}")
         updateClustersAndAssign(result, existingClusters.keys, unclusterItems)
     }
@@ -133,7 +203,11 @@ class ClusterManager(
         clusterMetadataRepository.updateMetadata(updatedMetadata)
     }
 
-    suspend fun seedCluster(items: Set<MediaItem>, name: String): Cluster {
+    suspend fun seedCluster(items: Set<MediaItem>, name: String?): Cluster {
+        return  seedCluster(items.associate { it.id to it.type }, name)
+    }
+
+    suspend fun seedCluster(items: Map<Long, MediaType>, name: String?): Cluster {
         val [meta, embed] = createCluster(items, name)
         return Cluster(
             clusterId = meta.clusterId,
@@ -247,12 +321,12 @@ class ClusterManager(
         clusterMetadataRepository.insertMetadata(metadata)
     }
 
-    private suspend fun createCluster(items: Set<MediaItem>, clusterLabel: String?): Pair<StoredClusterMetadata, StoredEmbedding>{
-        val [images, videos] = items.partition { it.type == MediaType.IMAGE }
+    private suspend fun createCluster(items: Map<Long, MediaType>, clusterLabel: String?): Pair<StoredClusterMetadata, StoredEmbedding>{
         val itemEmbeds = buildList {
-            addAll(imageEmbedStore.get(images.map{it.id}))
-            addAll(videoEmbedStore.get(videos.map{it.id}))
+            addAll(imageEmbedStore.get(items.keys.toList()))
+            addAll(videoEmbedStore.get(items.keys.toList()))
         }
+
         val clusterId = generateId()
         val [metadata, prototype] = if(itemEmbeds.size == 1) {
             val defaultThreshold = getDefaultThreshold(getAllClusters())
@@ -275,6 +349,7 @@ class ClusterManager(
                 stdSimilarity = stdSim,
                 label = clusterLabel,
             )
+
             Pair(meta, prototypeEmbedding)
         }
         return Pair(metadata, StoredEmbedding(
@@ -283,7 +358,9 @@ class ClusterManager(
             date = System.currentTimeMillis()
         ))
     }
-
+    private suspend fun createCluster(items: Set<MediaItem>, clusterLabel: String?): Pair<StoredClusterMetadata, StoredEmbedding>{
+        return createCluster(items.associate { it.id to it.type }, clusterLabel)
+    }
 
     private fun getDefaultThresholdFromSample(items: List<StoredEmbedding>, n: Int): Float{
         val sample = getSample(items, n)

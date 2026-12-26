@@ -8,8 +8,8 @@ import kotlin.random.Random
 
 data class AdaptiveClusterFittingResult(
     val threshold: Float,
-    val trainingMean: Float,
-    val trainingStd: Float,
+    val candidateMean: Float,
+    val candidateStd: Float,
     val roleModelMean: Float,
     val roleModelStd: Float,
     val accepted: List<Pair<Long, Float>>,
@@ -101,7 +101,6 @@ fun adaptiveClusterFitting(
         it.second dot splitBPrototypeEmbedding
     }
 
-    val [splitAMean, splitAStd] = distribution(splitAScores)
     val combinedScores = splitAScores + splitBScores
     val [candidateMean, candidateStd] = distribution(combinedScores)
 
@@ -159,8 +158,8 @@ fun adaptiveClusterFitting(
 
     return AdaptiveClusterFittingResult(
         threshold = (splitAThreshold + splitBThreshold) / 2f,
-        trainingMean = splitAMean,
-        trainingStd = splitAStd,
+        candidateMean = candidateMean,
+        candidateStd = candidateStd,
         roleModelMean = roleModelMean,
         roleModelStd = roleModelStd,
         accepted = accepted,
@@ -177,8 +176,8 @@ fun AdaptiveClusterFittingResult.log() {
     Log.d(AdaptiveClusterFittingResult.TAG, "Std: ${this.roleModelStd}")
 
     Log.d(AdaptiveClusterFittingResult.TAG, "SPLIT A")
-    Log.d(AdaptiveClusterFittingResult.TAG, "Mean: ${this.trainingMean}")
-    Log.d(AdaptiveClusterFittingResult.TAG, "Std: ${this.trainingStd}")
+    Log.d(AdaptiveClusterFittingResult.TAG, "Mean: ${this.candidateMean}")
+    Log.d(AdaptiveClusterFittingResult.TAG, "Std: ${this.candidateStd}")
 
     Log.d(AdaptiveClusterFittingResult.TAG, "SPLIT B")
     Log.d(AdaptiveClusterFittingResult.TAG, "Accepted: ${this.accepted.size}/${this.validationSize}")

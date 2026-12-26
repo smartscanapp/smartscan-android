@@ -102,8 +102,8 @@ class SingletonRecoveryBenchmark(
         Log.d(TAG, "Std: ${result.roleModelStd}")
 
         Log.d(TAG, "TRAINING")
-        Log.d(TAG, "Mean: ${result.trainingMean}")
-        Log.d(TAG, "Std: ${result.trainingStd}")
+        Log.d(TAG, "Mean: ${result.candidateMean}")
+        Log.d(TAG, "Std: ${result.candidateStd}")
 
         Log.d(TAG, "VALIDATION")
         Log.d(TAG, "Accepted: ${result.accepted.size}/${result.validationSize}")
