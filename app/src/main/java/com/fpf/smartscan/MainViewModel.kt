@@ -219,14 +219,15 @@ class MainViewModel(
                 Log.d(TAG, "Tags:\n${tags.joinToString("\n") { "id=${it.id}, name=${it.name}" }}")
             }
             val tagIds = tags.map { it.id }
-            val bm = ClusterBenchmark(mediaMetadataRepository)
-            clusterManager.deleteAllClusters(application)
-            clusterManager.cluster(
-                mediaMetadataRepository.getUnclusteredItemIds()
-            )
 
             val results = listOf(MediaType.VIDEO, MediaType.IMAGE).associateWith { mediaType ->
-                bm.run(tagIds, mediaType)
+                val bm = ClusterBenchmark(mediaMetadataRepository, labelIds = tagIds, mediaType = mediaType)
+                clusterManager.deleteAllClusters(application)
+                clusterManager.cluster(
+                    mediaMetadataRepository.getUnclusteredItemIds()
+                )
+                val data = bm.getData()
+                bm.run(data)
             }
 
             _benchmarkResult.emit(results)
