@@ -13,8 +13,6 @@ import com.fpf.smartscan.core.media.MediaType
 import com.fpf.smartscan.core.search.toSimsMap
 import com.fpf.smartscan.core.utils.reservoirSample
 import com.fpf.smartscansdk.core.cluster.Cluster
-import com.fpf.smartscansdk.core.cluster.ClusterId
-import com.fpf.smartscansdk.core.cluster.ClusterResult
 import com.fpf.smartscansdk.core.cluster.IncrementalClusterer
 import com.fpf.smartscansdk.core.embeddings.Embedding
 import com.fpf.smartscansdk.core.embeddings.FileEmbeddingStore
@@ -81,104 +79,61 @@ class ClusterManager(
 
     override suspend fun getCollections(): List<MediaCollection> = allCollectionsFlow.first()
 
-    suspend fun cluster(unclusterItems: Map<Long, MediaType>, seeds: List<Cluster> = emptyList() ) {
-        val [unclusteredImages, unclusteredVideos] = unclusterItems.keys.partition { unclusterItems[it] == MediaType.IMAGE }
-        val unclusterItemEmbeds = mutableListOf<StoredEmbedding>()
-        unclusterItemEmbeds.addAll(imageEmbedStore.get(unclusteredImages))
-        unclusterItemEmbeds.addAll(videoEmbedStore.get(unclusteredVideos))
-        if(unclusterItemEmbeds.isEmpty()) return
 
-        val existingClusters: Map<Long, Cluster> = buildMap {
-            putAll( getAllClusters())
+    suspend fun cluster(unclusterItems: Map<Long, MediaType>, seeds: List<Cluster> = emptyList()) {
+        val [images, videos] = unclusterItems.keys.partition {
+            unclusterItems[it] == MediaType.IMAGE
         }
-        val defaultThreshold = if(existingClusters.isEmpty()) {
-            val sampleSize = (unclusterItemEmbeds.size * 0.01).toInt().coerceIn(MIN_SAMPLE_SIZE, MAX_SAMPLE_SIZE)
-            getDefaultThresholdFromSample(unclusterItemEmbeds, sampleSize)
-        } else {
-            getDefaultThreshold(existingClusters)
+
+        val embeds = buildMap{
+            imageEmbedStore.get(images).forEach { put(it.id to MediaType.IMAGE, it) }
+            videoEmbedStore.get(videos).forEach { put(it.id to MediaType.VIDEO, it) }
         }
-        val sortedItems = unclusterItemEmbeds.sortedBy { it.id }
+
+        if (embeds.isEmpty()) return
+
+        val existingClusters = getAllClusters()
+        val defaultThreshold = if (existingClusters.isEmpty()) {
+            getDefaultThresholdFromSample(
+                embeds.values.toList(),
+                (embeds.size * 0.01).toInt().coerceIn(MIN_SAMPLE_SIZE, MAX_SAMPLE_SIZE)
+            )
+        } else getDefaultThreshold(existingClusters)
+
+        val sorted = embeds.entries.sortedBy { it.key.first }
 
         val clusterer = IncrementalClusterer(
             clusterStatsTopK = CLUSTER_STATS_TOP_K,
-            existingClusters =( existingClusters.values + seeds).associateBy { it.clusterId },
+            existingClusters = (existingClusters.values + seeds).associateBy { it.clusterId },
             defaultThreshold = defaultThreshold,
             similarityAlpha = 0.975f,
             temporalWeight = 0.05f,
-            itemTimestamps = sortedItems.associate { it.id to it.date}
+            itemTimestamps = sorted.associate { it.key to it.value.date }
         )
-        var result = clusterer.cluster(sortedItems.associate { it.id to it.embedding})
-        val singletons = result.clusters.filter { it.value.metadata.prototypeSize == 1 }
-        if (singletons.isNotEmpty()) {
-            val roleModel = result.clusters.values
-                .filter { it.metadata.prototypeSize >= 5 }
-                .maxByOrNull { it.metadata.meanSimilarity }
 
-            val roleModelItems = result.assignments
-                .filterValues { it == roleModel?.clusterId }
-                .keys.toList()
+        var result = clusterer.cluster(sorted.associate { it.key to it.value.embedding })
+        var consecutiveLowAcceptance = 0
 
-            val candidates = result.clusters.values
-                .filter { it.metadata.prototypeSize == 1 }
+        while (result.clusters.values.any { it.metadata.prototypeSize == 1 } && consecutiveLowAcceptance < 2) {
+            val fit = recoverSingletons(result) ?: break
+            fit.log()
 
-            val candidateClusters = candidates.map { it.clusterId }.toSet()
+            val accepted = fit.accepted.keys.associateWith { it.second }
 
-            val candidateItems = result.assignments
-                .filterValues { it in candidateClusters }
-                .keys.toList()
+            consecutiveLowAcceptance = if (accepted.size <= 1) consecutiveLowAcceptance + 1 else 0
 
-            val roleModelEmbeds = (
-                    imageEmbedStore.get(roleModelItems) +
-                            videoEmbedStore.get(roleModelItems)
-                    ).map { it.embedding }
-
-            val candidateEmbeds = (
-                    imageEmbedStore.get(candidateItems) +
-                            videoEmbedStore.get(candidateItems)
-                    )
-
-            val candidatePrototype = generatePrototypeEmbedding(
-                candidates.map { it.embedding }
-            )
-
-            val unrelatedIds = imageEmbedStore.query(
-                candidatePrototype.toQInt8Embed(),
-                Int.MAX_VALUE,
-                threshold = 0f,
-                includeSims = true
-            ).toSimsMap()
-                .entries.toList()
-                .takeLast(candidates.size)
-                .map { it.key }
-
-            val negativeEmbeds = (
-                    imageEmbedStore.get(unrelatedIds) +
-                            videoEmbedStore.get(unrelatedIds)
-                    ).map { it.id to it.embedding }
-
-            val fitResult = adaptiveClusterFitting(
-                roleModelEmbeddings = roleModelEmbeds,
-                candidateEmbeddings = candidateEmbeds.map { it.id to it.embedding },
-                negativeEmbeddings = negativeEmbeds
-            )
-
-            fitResult.log()
-
-            val acceptedItems = fitResult.accepted.toMap().keys.associateWith { MediaType.IMAGE }
-
-            if (acceptedItems.isNotEmpty()) {
-                val cluster = seedCluster(acceptedItems, null)
+            if (accepted.isNotEmpty()) {
+                val cluster = seedCluster(accepted.keys.associate { it.first to it.second }, null)
 
                 result = result.copy(
                     clusters = result.clusters + (cluster.clusterId to cluster),
-                    assignments = result.assignments +
-                            acceptedItems.keys.associateWith { cluster.clusterId }
+                    assignments = (result.assignments + accepted.keys.associateWith { cluster.clusterId }).toMutableMap()
                 )
             }
         }
-//        Log.d(TAG, "merges=${result.merges}")
-        updateClustersAndAssign(result, existingClusters.keys, unclusterItems)
+        updateClustersAndAssign(result, existingClusters.keys)
     }
+
 
     suspend fun sync(clusterId: Long){
         val clusterCrossRefs = clusterCrossRefRepository.getByClusterIds(listOf(clusterId))
@@ -258,7 +213,7 @@ class ClusterManager(
         } else emptyMap()
     }
 
-    private suspend fun updateClustersAndAssign(clusterResult: ClusterResult, existingClusterIds: Set<Long>, mediaTypeMap: Map<Long, MediaType>) {
+    private suspend fun updateClustersAndAssign(clusterResult: MediaClusterResult, existingClusterIds: Set<Long>) {
         val [existingClusters, newClusters] = clusterResult.clusters.values.partition { it.clusterId in existingClusterIds }
 
         val existingMetadata = existingClusters.map {
@@ -304,8 +259,8 @@ class ClusterManager(
         clusterEmbedStore.update(existingEmbeds)
 
         val crossRefs = clusterResult.assignments.mapNotNull {
-            val mediaType =  mediaTypeMap[it.key]?: return@mapNotNull null
-            ClusterCrossRef(clusterId = it.value, mediaId = it.key, mediaType = mediaType)
+            val mediaType = it.key.second
+            ClusterCrossRef(clusterId = it.value, mediaId = it.key.first, mediaType = mediaType)
         }
         clusterCrossRefRepository.upsertClusterCrossRefs(crossRefs)
 
@@ -397,4 +352,112 @@ class ClusterManager(
         ++idCount
         return id
     }
+
+
+    suspend fun recoverSingletons(
+        result: MediaClusterResult,
+        k: Float = 2f,
+        relaxation: Float = 0.5f,
+        split: Float = 0.5f,
+    ): AdaptiveClusterValidationResult<MediaTypedItemId>? {
+
+
+        val roleModel = result.clusters.values
+            .filter { it.metadata.prototypeSize >= 5 }
+            .maxByOrNull { it.metadata.meanSimilarity }
+
+        val roleModelItems = result.assignments
+            .filterValues { it == roleModel?.clusterId }
+            .keys
+
+        val roleModelImages = roleModelItems
+            .filter { it.second == MediaType.IMAGE }
+            .map { it.first }
+
+        val roleModelVideos = roleModelItems
+            .filter { it.second == MediaType.VIDEO }
+            .map { it.first }
+
+        val roleModelEmbeddings = buildList {
+            addAll(imageEmbedStore.get(roleModelImages).map { it.embedding })
+            addAll(videoEmbedStore.get(roleModelVideos).map { it.embedding })
+        }
+
+        val candidates = result.clusters
+            .filter { it.value.metadata.prototypeSize == 1 }
+
+        val candidateItems = result.assignments
+            .filterValues { it in candidates.keys }
+            .keys
+
+        val candidateImages = candidateItems
+            .filter { it.second == MediaType.IMAGE }
+            .map { it.first }
+
+        val candidateVideos = candidateItems
+            .filter { it.second == MediaType.VIDEO }
+            .map { it.first }
+
+        val candidateEmbeddings = buildMap {
+            imageEmbedStore.get(candidateImages).forEach {
+                put(MediaTypedItemId(it.id, MediaType.IMAGE), it.embedding)
+            }
+            videoEmbedStore.get(candidateVideos).forEach {
+                put(MediaTypedItemId(it.id, MediaType.VIDEO), it.embedding)
+            }
+        }
+
+        val candidatePrototype = generatePrototypeEmbedding(
+            candidates.map { it.value.embedding }
+        )
+
+        val [hasImages, hasVideos] = result.assignments.keys.fold(false to false) { [images, videos], [_, type] ->
+            (images || type == MediaType.IMAGE) to (videos || type == MediaType.VIDEO)
+        }
+
+        suspend fun queryUnrelated(store: FileEmbeddingStore): Map<Long, Float> {
+            return store.query(
+                candidatePrototype.toQInt8Embed(),
+                topK = Int.MAX_VALUE,
+                threshold = Float.NEGATIVE_INFINITY,
+                includeSims = true
+            ).toSimsMap()
+        }
+
+        val unrelatedScores = buildList {
+            if (hasImages) {
+                addAll(queryUnrelated(imageEmbedStore).map { [id, sim] ->
+                    Triple(id, MediaType.IMAGE, sim)
+                })
+            }
+            if (hasVideos) {
+                addAll(queryUnrelated(videoEmbedStore).map { [id, sim] ->
+                    Triple(id, MediaType.VIDEO, sim)
+                })
+            }
+        }.sortedByDescending { it.third }
+            .takeLast(candidates.size)
+
+        val unrelatedEmbeddings = buildMap {
+            unrelatedScores.forEach { [id, type, _] ->
+                val store = if (type == MediaType.IMAGE) imageEmbedStore else videoEmbedStore
+                val embedding = store.get(listOf(id)).first()
+                put(MediaTypedItemId(id, type), embedding.embedding)
+            }
+        }
+
+        if (candidateEmbeddings.size < 2 || roleModelEmbeddings.isEmpty() || unrelatedEmbeddings.isEmpty()) {
+            return null
+        }
+
+        return adaptiveClusterValidation(
+            roleModelEmbeddings = roleModelEmbeddings,
+            candidateEmbeddings = candidateEmbeddings,
+            negativeEmbeddings = unrelatedEmbeddings,
+            candidateSplit = split,
+            k = k,
+            relaxation = relaxation,
+        )
+    }
+
 }
