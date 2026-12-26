@@ -1,5 +1,6 @@
 package com.fpf.smartscan.core.cluster
 
+import android.util.Log
 import com.fpf.smartscansdk.core.embeddings.Embedding
 import com.fpf.smartscansdk.core.embeddings.dot
 import com.fpf.smartscansdk.core.embeddings.generatePrototypeEmbedding
@@ -16,6 +17,9 @@ data class AdaptiveClusterFittingResult(
     val negativeAccepted: List<Pair<Long, Float>>,
     val negativeRejected: List<Pair<Long, Float>>,
 ){
+    companion object {
+        const val TAG = "AdaptiveClusterFittingResult"
+    }
     val validationSize get() = accepted.size + rejected.size
     val negativeSize get() = negativeAccepted.size + negativeRejected.size
 
@@ -52,6 +56,11 @@ fun adaptiveClusterFitting(
         return mean to std
     }
 
+    fun threshold(scores: List<Float>, roleModelStd: Float): Float {
+        val [mean, std] = distribution(scores)
+        return mean - k * (std + relaxation * roleModelStd)
+    }
+
     require(roleModelEmbeddings.isNotEmpty()) {
         "Role model has no embeddings"
     }
@@ -68,8 +77,12 @@ fun adaptiveClusterFitting(
     val shuffledCandidates = candidateEmbeddings.shuffled(Random(seed))
     val splitIndex = (shuffledCandidates.size * candidateSplit).toInt()
 
-    val training = shuffledCandidates.take(splitIndex)
-    val validation = shuffledCandidates.drop(splitIndex)
+    require(splitIndex in 1 until shuffledCandidates.size) {
+        "Both candidate splits must contain samples"
+    }
+
+    val firstSplit = shuffledCandidates.take(splitIndex)
+    val secondSplit = shuffledCandidates.drop(splitIndex)
 
     val rolePrototypeEmbedding = generatePrototypeEmbedding(roleModelEmbeddings)
 
@@ -77,49 +90,108 @@ fun adaptiveClusterFitting(
         roleModelEmbeddings dot rolePrototypeEmbedding
     )
 
-    val trainingPrototypeEmbedding = generatePrototypeEmbedding(training.map { it.second })
+    val splitAPrototypeEmbedding = generatePrototypeEmbedding(firstSplit.map { it.second })
+    val splitBPrototypeEmbedding = generatePrototypeEmbedding(secondSplit.map { it.second })
 
-    val trainingScores = training.map { [_, embedding] ->
-        embedding dot trainingPrototypeEmbedding
+    val splitAScores = firstSplit.map {
+        it.second dot splitAPrototypeEmbedding
     }
 
-    val [trainingMean, trainingStd] = distribution(trainingScores)
-
-    val threshold = trainingMean - k * (trainingStd + relaxation * roleModelStd)
-
-    val validationScores = validation.map { [id, embedding] ->
-        id to (embedding dot trainingPrototypeEmbedding)
+    val splitBScores = secondSplit.map {
+        it.second dot splitBPrototypeEmbedding
     }
+
+    val [splitAMean, splitAStd] = distribution(splitAScores)
+    val combinedScores = splitAScores + splitBScores
+    val [candidateMean, candidateStd] = distribution(combinedScores)
+
+    val splitAThreshold = threshold(splitAScores, roleModelStd)
+    val splitBThreshold = threshold(splitBScores, roleModelStd)
+
+    val validationResults = secondSplit.map { [id, embedding] ->
+        id to (embedding dot splitAPrototypeEmbedding)
+    }
+
+    val trainingResults = firstSplit.map { [id, embedding] ->
+        id to (embedding dot splitBPrototypeEmbedding)
+    }
+
+    val results = validationResults.map {
+        it to splitAThreshold
+    } + trainingResults.map {
+        it to splitBThreshold
+    }
+
+    val accepted = results
+        .filter { [result, limit] -> result.second >= limit }
+        .map { it.first }
+
+    val rejected = results
+        .filter { [result, limit] -> result.second < limit }
+        .map { it.first }
 
     val negativeScores = negativeEmbeddings.map { [id, embedding] ->
-        id to (embedding dot trainingPrototypeEmbedding)
+        val scoreA = embedding dot splitAPrototypeEmbedding
+        val scoreB = embedding dot splitBPrototypeEmbedding
+
+        Triple(
+            id,
+            scoreA,
+            scoreB
+        )
     }
 
-    val accepted = validationScores.filter {
-        it.second >= threshold
-    }
+    val negativeAccepted = negativeScores
+        .filter { [_, scoreA, scoreB] ->
+            scoreA >= splitAThreshold || scoreB >= splitBThreshold
+        }
+        .map { [id, scoreA, scoreB] ->
+            id to maxOf(scoreA, scoreB)
+        }
 
-    val rejected = validationScores.filter {
-        it.second < threshold
-    }
-
-    val negativeAccepted = negativeScores.filter {
-        it.second >= threshold
-    }
-
-    val negativeRejected = negativeScores.filter {
-        it.second < threshold
-    }
+    val negativeRejected = negativeScores
+        .filter { [_, scoreA, scoreB] ->
+            scoreA < splitAThreshold && scoreB < splitBThreshold
+        }
+        .map { [id, scoreA, scoreB] ->
+            id to maxOf(scoreA, scoreB)
+        }
 
     return AdaptiveClusterFittingResult(
-        threshold = threshold,
-        trainingMean = trainingMean,
-        trainingStd = trainingStd,
+        threshold = (splitAThreshold + splitBThreshold) / 2f,
+        trainingMean = splitAMean,
+        trainingStd = splitAStd,
         roleModelMean = roleModelMean,
         roleModelStd = roleModelStd,
         accepted = accepted,
         rejected = rejected,
         negativeAccepted = negativeAccepted,
-        negativeRejected = negativeRejected,
+        negativeRejected = negativeRejected
     )
+}
+
+
+fun AdaptiveClusterFittingResult.log() {
+    Log.d(AdaptiveClusterFittingResult.TAG, "ROLE MODEL")
+    Log.d(AdaptiveClusterFittingResult.TAG, "Mean: ${this.roleModelMean}")
+    Log.d(AdaptiveClusterFittingResult.TAG, "Std: ${this.roleModelStd}")
+
+    Log.d(AdaptiveClusterFittingResult.TAG, "SPLIT A")
+    Log.d(AdaptiveClusterFittingResult.TAG, "Mean: ${this.trainingMean}")
+    Log.d(AdaptiveClusterFittingResult.TAG, "Std: ${this.trainingStd}")
+
+    Log.d(AdaptiveClusterFittingResult.TAG, "SPLIT B")
+    Log.d(AdaptiveClusterFittingResult.TAG, "Accepted: ${this.accepted.size}/${this.validationSize}")
+    Log.d(AdaptiveClusterFittingResult.TAG, "Acceptance rate: ${this.acceptedRate}")
+    Log.d(AdaptiveClusterFittingResult.TAG, "Rejected IDs: ${this.rejected.map { it.first }}")
+
+    Log.d(AdaptiveClusterFittingResult.TAG, "THRESHOLD")
+    Log.d(AdaptiveClusterFittingResult.TAG, "Value: ${this.threshold}")
+
+    Log.d(AdaptiveClusterFittingResult.TAG, "NEGATIVE")
+    Log.d(AdaptiveClusterFittingResult.TAG, "Items: ${this.negativeSize}")
+    Log.d(AdaptiveClusterFittingResult.TAG, "False acceptances: ${this.negativeAccepted.size}")
+    Log.d(AdaptiveClusterFittingResult.TAG, "False acceptance rate: ${this.falseAcceptanceRate}")
+    Log.d(AdaptiveClusterFittingResult.TAG, "Negative rejection rate: ${this.negativeRejectionRate}")
+    Log.d(AdaptiveClusterFittingResult.TAG, "False accepted IDs: ${this.negativeAccepted.map { it.first }}")
 }
