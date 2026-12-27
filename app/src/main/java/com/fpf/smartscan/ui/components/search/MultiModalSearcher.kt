@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AddPhotoAlternate
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -22,6 +23,7 @@ fun MultiModalSearcher(
     mediaType: MediaType,
     loading: Boolean,
     searchEnabled: Boolean,
+    isDuplicateOnlySearch: Boolean = false,
     searchBarPlaceholders: List<String> = emptyList(),
     onPasteImage: (Uri) -> Unit,
     onSearch: () -> Unit,
@@ -66,14 +68,26 @@ fun MultiModalSearcher(
                         )
                     }
                 },
-                trailingIcon = if (loading) {
-                    {
-                        LoadingIndicator(
-                            isVisible = true,
-                            strokeWidth = 2.dp,
-                        )
+                trailingIcon = when {
+                    loading -> {
+                        {
+                            LoadingIndicator(
+                                isVisible = true,
+                                strokeWidth = 2.dp
+                            )
+                        }
                     }
-                } else null
+                    isDuplicateOnlySearch -> {
+                        {
+                            Icon(
+                                imageVector = Icons.Default.ContentCopy,
+                                contentDescription = "Duplicates only",
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    }
+                    else -> null
+                }
             )
         }
     }

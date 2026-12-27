@@ -413,6 +413,7 @@ fun SearchScreen(
                      queryImage = state.queryImage,
                      mediaType = state.mediaType,
                      loading = state.loading,
+                     isDuplicateOnlySearch = isDuplicateOnlySearch,
                      onPasteImage = { searchViewModel.onAction(SearchAction.SetQueryImageAndSearch(it)) },
                      onClearRequest = { searchViewModel.onAction(SearchAction.Reset(resetRequest = true)) },
                      onFocusedChange = { showRecentSearches = it },
@@ -427,12 +428,8 @@ fun SearchScreen(
                      dateFilter = state.filter.startDate,
                      mediaTypeOptions = mediaTypeOptions,
                      dateOptions = dateOptions,
-                     onDateChange = {
-                         searchViewModel.onAction(SearchAction.SetStartDateFilter(it))
-                     },
-                     onMediaTypeChange = { type ->
-                         type?.let {searchViewModel.onAction(SearchAction.SetMediaTypeFilter(it))}
-                     }
+                     onDateChange = { searchViewModel.onAction(SearchAction.SetStartDateFilter(it)) },
+                     onMediaTypeChange = { type -> type?.let {searchViewModel.onAction(SearchAction.SetMediaTypeFilter(it))} }
 
                  )
 
