@@ -32,3 +32,4 @@ rootProject.name = "SmartScan"
 include(":app")
 include(":core")
 include(":cloud")
+include(":benchmarks")
