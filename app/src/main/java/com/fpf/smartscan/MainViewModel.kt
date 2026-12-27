@@ -12,8 +12,8 @@ import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import com.fpf.smartscan.cloud.index.CloudImageIndexListener
 import com.fpf.smartscan.constants.PrefsKeys
-import com.fpf.smartscan.core.benchmark.ClusterBenchmark
-import com.fpf.smartscan.core.benchmark.ClusterBenchmarkResult
+import com.fpf.smartscan.benchmarks.ClusterBenchmark
+import com.fpf.smartscan.benchmarks.ClusterBenchmarkResult
 import com.fpf.smartscan.core.cluster.ClusterManager
 import com.fpf.smartscan.core.data.DataSyncHelper
 import com.fpf.smartscan.core.models.ModelRepository
@@ -21,7 +21,6 @@ import com.fpf.smartscan.core.data.media.MediaMetadataRepository
 import com.fpf.smartscan.core.index.ImageIndexListener
 import com.fpf.smartscan.core.index.IndexJobType
 import com.fpf.smartscan.core.index.VideoIndexListener
-import com.fpf.smartscan.core.media.MediaItem
 import com.fpf.smartscan.core.media.MediaType
 import com.fpf.smartscan.core.tag.TagManager
 import com.fpf.smartscan.settings.loadSettings
@@ -32,7 +31,6 @@ import com.fpf.smartscan.workers.DedupeWorker
 import com.fpf.smartscan.workers.IndexWorker
 import com.fpf.smartscan.workers.cancelWorker
 import com.fpf.smartscan.workers.isWorkScheduled
-import com.fpf.smartscansdk.core.cluster.Cluster
 import com.fpf.smartscansdk.core.embeddings.FileEmbeddingStore
 import com.fpf.smartscansdk.ml.models.ModelName
 import com.fpf.smartscansdk.ml.models.ModelRegistry
@@ -46,8 +44,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.util.concurrent.TimeUnit
-import kotlin.math.roundToInt
-import kotlin.random.Random
+
 
 class MainViewModel(
     application: Application,
@@ -229,30 +226,18 @@ class MainViewModel(
                 Log.d(TAG, "Tags:\n${tags.joinToString("\n") { "id=${it.id}, name=${it.name}" }}")
             }
             val tagIds = tags.map { it.id }
-            val seeds: MutableList<Cluster> = mutableListOf()
-            if(seedClusters){
-                val tagToItemsMap = mutableMapOf<Long, Set<MediaItem>>()
-                for(tag in tagIds){
-                    val media = mediaMetadataRepository.getByTag(tag)
-                    val sampleSize = maxOf(seedPct * media.size.toFloat(), 1f).roundToInt().coerceAtMost(maxSamples)
-                    tagToItemsMap[tag] = media.shuffled(Random(randomSeed)).take(sampleSize).toSet()
-                }
-                tagToItemsMap.entries.forEach { [_, items] ->
-                    seeds.add(
-                        clusterManager.createCluster(items, null)
-                    )
-                }
-                Log.d(TAG, "Seeds used=${seeds.size}")
-            }
-
-
-            val results = listOf(MediaType.VIDEO, MediaType.IMAGE).associateWith { mediaType ->
-                val bm = ClusterBenchmark(mediaMetadataRepository, labelIds = tagIds, mediaType = mediaType)
-                clusterManager.deleteAllClusters(application)
-                clusterManager.cluster(mediaMetadataRepository.getUnclusteredItemIds(), seeds)
-                val data = bm.getData()
-                bm.run(data)
-            }
+            val bm = ClusterBenchmark(
+                tagManager = tagManager,
+                clusterManager = clusterManager,
+                mediaMetadataRepository=mediaMetadataRepository,
+                labelIds = tagIds,
+            )
+            val results = bm.run(application,
+                seedClusters=seedClusters,
+                seedPct = seedPct,
+                randomSeed = randomSeed,
+                maxSamples = maxSamples
+            )
             _benchmarkResult.emit(results)
         }
     }

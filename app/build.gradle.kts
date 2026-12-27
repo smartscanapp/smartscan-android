@@ -81,6 +81,7 @@ extensions.configure<ApplicationExtension> {
 dependencies {
     implementation(project(":core"))
     implementation(project(":cloud"))
+    implementation(project(":benchmarks"))
 
     implementation(platform(libs.androidx.compose.bom))
 
