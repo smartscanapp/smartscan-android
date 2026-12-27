@@ -4,8 +4,6 @@ import android.content.ContentUris
 import android.content.Context
 import android.provider.MediaStore
 import android.util.Log
-import com.fpf.smartscan.core.media.videos.frames.TemporalDHashFramerSelector
-import com.fpf.smartscan.core.media.videos.frames.VideoFrameSelector
 import com.fpf.smartscan.core.data.media.MediaMetadataRepository
 import com.fpf.smartscan.core.media.MediaItem
 import com.fpf.smartscansdk.core.embeddings.Embedding
@@ -17,6 +15,8 @@ import com.fpf.smartscansdk.core.embeddings.generatePrototypeEmbedding
 import com.fpf.smartscansdk.core.embeddings.toF32
 import com.fpf.smartscansdk.core.embeddings.toF32Embed
 import com.fpf.smartscansdk.core.embeddings.toQInt8
+import com.fpf.smartscansdk.core.media.videos.TemporalDHashFramerSelector
+import com.fpf.smartscansdk.core.media.videos.VideoFrameSelector
 import com.fpf.smartscansdk.core.processors.BatchProcessor
 import com.fpf.smartscansdk.core.processors.Concurrency
 import com.fpf.smartscansdk.core.processors.ProcessorListener
