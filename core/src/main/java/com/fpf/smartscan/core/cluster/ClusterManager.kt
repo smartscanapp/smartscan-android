@@ -39,8 +39,6 @@ class ClusterManager(
         private const val MAX_SAMPLE_SIZE: Int = 5000
         private const val SEED: Int = 72
 
-        private val CLUSTER_STATS_TOP_K: Int? = null
-
         const val TAG = "ClusterManager"
     }
 
@@ -100,13 +98,10 @@ class ClusterManager(
 
         val sorted = embeds.entries.sortedBy { it.key.first }
 
-        val clusterer = IncrementalClusterer(
-            clusterStatsTopK = CLUSTER_STATS_TOP_K,
+        val clusterer = IncrementalClusterer<TypedMediaId>(
             existingClusters = (existingClusters.values + seeds).associateBy { it.clusterId },
             defaultThreshold = defaultThreshold,
             similarityAlpha = 0.975f,
-            temporalWeight = 0.05f,
-            itemTimestamps = sorted.associate { it.key to it.value.date }
         )
 
         val result = clusterer.cluster(sorted.associate { it.key to it.value.embedding })
@@ -304,10 +299,8 @@ class ClusterManager(
     private fun getDefaultThresholdFromSample(items: List<StoredEmbedding>, n: Int): Float{
         val sample = getSample(items, n)
         val sortedItems = sample.sortedBy { it.id }
-        val clusterer = IncrementalClusterer(
-            clusterStatsTopK = CLUSTER_STATS_TOP_K,
+        val clusterer = IncrementalClusterer<Long>(
             defaultThreshold = 0.6f,
-            itemTimestamps = sortedItems.associate { it.id to it.date}
         )
         val result = clusterer.cluster(sortedItems.associate { it.id to it.embedding})
         return getDefaultThreshold(result.clusters)
