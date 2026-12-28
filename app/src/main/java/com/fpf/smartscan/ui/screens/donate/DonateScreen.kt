@@ -10,7 +10,6 @@ import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -26,7 +25,7 @@ import androidx.compose.ui.unit.dp
 import com.fpf.smartscan.R
 import kotlinx.coroutines.launch
 import androidx.core.net.toUri
-import com.fpf.smartscan.navigation.TopBarState
+import com.fpf.smartscan.ui.components.navigation.TopBarState
 
 @Composable
 fun DonateScreen(

@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -32,16 +31,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.fpf.smartscan.ui.components.pickers.DirectoryPicker
 import com.fpf.smartscan.R
 import com.fpf.smartscan.navigation.SettingsRoutes
-import com.fpf.smartscan.navigation.TopBarState
 import com.fpf.smartscan.ui.components.common.TextInput
 import com.fpf.smartscan.ui.components.models.ModelsList
+import com.fpf.smartscan.ui.components.navigation.TopBarState
 
-
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsDetailScreen(
     type: String,
@@ -94,6 +90,7 @@ fun SettingsDetailScreen(
             when (type) {
                 SettingsRoutes.MODELS -> {
                     ModelsList(
+                        description = stringResource(R.string.setting_models_description),
                         installedModels = installedModels,
                         modelList = viewModel.availableModelRegistry.values.toList(),
                         onDownload= { viewModel.downloadModel(it) },

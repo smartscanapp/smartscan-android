@@ -49,12 +49,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.fpf.smartscan.ui.components.common.SlideRevealBox
 import com.fpf.smartscan.ui.components.modals.TextInputModal
-import kotlinx.coroutines.FlowPreview
 import com.fpf.smartscan.R
 import androidx.compose.ui.res.stringResource
 import com.fpf.smartscan.core.concepts.Concept
 import com.fpf.smartscan.core.collections.CollectionType
-import com.fpf.smartscan.navigation.TopBarState
+import com.fpf.smartscan.ui.components.navigation.TopBarState
 import com.fpf.smartscan.ui.components.common.SelectionHeaderRow
 import com.fpf.smartscan.ui.components.common.ActionBar
 import com.fpf.smartscan.ui.action.ActionConfig
@@ -69,8 +68,6 @@ import com.fpf.smartscan.utils.isConnectedToWifi
 import kotlinx.coroutines.flow.StateFlow
 import org.koin.compose.viewmodel.koinViewModel
 
-
-@OptIn(FlowPreview::class)
 @Composable
 fun ConceptsScreen(
     hasStoragePermission: Boolean,

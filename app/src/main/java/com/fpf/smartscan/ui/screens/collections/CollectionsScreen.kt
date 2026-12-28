@@ -57,7 +57,7 @@ import com.fpf.smartscan.events.CollectionEventType
 import com.fpf.smartscan.core.collections.CollectionType
 import com.fpf.smartscan.core.collections.MediaCollection
 import com.fpf.smartscan.core.collections.MediaCollection.Companion.UNLABELLED_COLLECTION
-import com.fpf.smartscan.navigation.TopBarState
+import com.fpf.smartscan.ui.components.navigation.TopBarState
 import com.fpf.smartscan.ui.components.common.SelectionHeaderRow
 import com.fpf.smartscan.ui.components.common.ActionBar
 import com.fpf.smartscan.ui.action.ActionConfig
