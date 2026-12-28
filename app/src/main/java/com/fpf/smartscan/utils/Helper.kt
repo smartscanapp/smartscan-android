@@ -3,16 +3,7 @@ package com.fpf.smartscan.utils
 import android.app.ActivityManager
 import android.app.Service
 import android.content.Context
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 import kotlin.collections.any
-
-fun formatDate(epochSeconds: Long?): String? {
-    if (epochSeconds == null) return null
-    val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
-    return sdf.format(Date(epochSeconds * 1000))
-}
 
 fun getTimeInMinutesAndSeconds(milliseconds: Long): Pair<Long, Long> {
     val seconds = milliseconds / 1000

@@ -1,0 +1,152 @@
+<resources>
+    <!--___Actions___-->
+    <string name="share_action">Share</string>
+    <string name="move_action">Move</string>
+    <string name="remove_action">Remove</string>
+    <string name="delete_action">Delete</string>
+    <string name="more_action">More</string>
+    <string name="copy_action">Copy</string>
+    <string name="add_tag_action">Add tag</string>
+    <string name="remove_tag_action">Remove tag</string>
+    <string name="add_collection_action">Add collection</string>
+    <string name="copy_to_clipboard_action">Copy to clipboard</string>
+    <string name="cancel_action">Cancel</string>
+    <string name="confirm_action">Confirm</string>
+    <string name="scan_images_action">Scan images</string>
+    <string name="scan_videos_action">Scan videos</string>
+    <string name="search_action">Search</string>
+    <string name="rename_action">Rename</string>
+    <string name="merge_action">Merge</string>
+    <string name="scan_action">Scan</string>
+    <string name="scan_media_action">Scan %1$s</string>
+    <string name="scan_rebuild_action">Scan (Rebuild)</string>
+    <string name="view_details_action">Details</string>
+    <string name="open_in_gallery_action">Open in gallery</string>
+    <string name="download_model_action">Download model</string>
+    <string name="filter_action">Filter</string>
+    <string name="sort_action">Sort</string>
+    <string name="reset_filters_action">Reset filters</string>
+    <string name="restore_action">Restore</string>
+    <string name="empty_bin_action">Empty</string>
+    <string name="hide_action">Hide</string>
+    <string name="show_action">Show</string>
+
+    <!--Label-->
+    <string name="duplicate_label">Duplicates</string>
+    <string name="show_hidden_label">Show hidden</string>
+    <string name="add_description">Add description</string>
+    <string name="edit_description">Edit description</string>
+    <string name="description">Description</string>
+    <string name="edit">Edit</string>
+    <string name="date">Date</string>
+    <string name="show_duplicates">Show duplicates</string>
+    <string name="hide_duplicates">Hide duplicates</string>
+    <string name="only_duplicates">Only duplicates</string>
+    <string name="past_week">Past week</string>
+    <string name="past_month">Past month</string>
+    <string name="past_year">Past year</string>
+    <string name="all_time">All time</string>
+
+    <!--Alerts / Message-->
+    No internet connection. Connect to Wi-Fi or mobile data to download the model.
+    <string name="no_internet_connection_download_model">No internet connection. Connect to Wi-Fi or mobile data to download the model.</string>
+    <string name="model_download_failed">Model download failed</string>
+    <string name="alert_space_not_allowed">Spaces are not allowed</string>
+    <string name="alert_scan_refresh_description">Manually trigger scan for new media (auto-updates daily).</string>
+    <string name="alert_scan_rebuild_description">Delete and re-create the entire index.</string>
+    <string name="alert_first_media_scan_content">Start the first %1$s scan. This is required to use all core features of the app. You can run it manually anytime from settings and optionally select which folders are allowed to be scanned.</string>
+    <string name="alert_first_scan_content">Start the first media scan. This is required to use all core features of the app. You can run it manually anytime from settings and optionally select which folders are allowed to be scanned.</string>
+    <string name="media_types_to_scan">Select media types</string>
+    <string name="scan_in_progress_title">Scan In Progress</string>
+    <string name="scan_in_progress_content">This may take a moment. You can continue using the app once the scan completes.</string>
+    <string name="media_type_title">Media type</string>
+    <string name="sort_title">Sort by</string>
+    <string name="alert_initial_scan_required">To use this feature, you need to complete the initial scan of your media.</string>
+    <string name="download_model_message">A new model is required to use the app. Download it now to continue.</string>
+    <string name="cancel_scan">Cancel scan</string>
+    <string name="cancel_scan_description">Are you sure you want to cancel the scan?</string>
+
+    <!--Sort Options-->
+    <string name="sort_date_asc_option">Date (ascending)</string>
+    <string name="sort_date_desc_option">Date (descending)</string>
+    <string name="sort_similarity_asc_option">Relevance (ascending)</string>
+    <string name="sort_similarity_desc_option">Relevance (descending)</string>
+
+    <!-- Search screen -->
+    <string name="search_storage_permissions">Storage permission required to search.</string>
+    <string name="search_error_not_indexed">Index is empty.</string>
+    <string name="search_error_no_results">No matching results found.</string>
+    <string name="search_error_missing_permissions_for_results">Missing storage permissions for 1 or more images.</string>
+    <string name="search_error_empty_query">Query cannot be empty.</string>
+    <string name="search_error_unknown">An unknown error occurred.</string>
+    <string name="search_error_index_loading">Error loading index.</string>
+    <string name="image_scan_progress_bar_label">Scanning images</string>
+    <string name="video_scan_progress_bar_label">Scanning videos</string>
+    <string name="search_tags_label">Tags</string>
+    <string name="search_recent_searches_label">Recent searches</string>
+    <string name="search_date_range_label">Date range</string>
+    <string name="search_start_date_label">Start date</string>
+    <string name="search_end_date_label">End date</string>
+    <string name="search_any_time_label">Any time</string>
+    <string name="search_view_duplicates">View all duplicates</string>
+
+    <!--Concepts Screen-->
+    <string name="concepts_empty_screen_title">No Concepts</string>
+    <string name="concepts_empty_screen_intro">Concepts automatically group media by meaning using media descriptions, helping you rediscover information you\'ve saved but forgotten about.\n\nYou can manually add descriptions in the Media Viewer or generate descriptions automatically in the menu.</string>
+    <string name="concepts_required_api_key_note">An OpenAI API key is required to generate descriptions. Don\'t have one? Get in touch via GitHub or Reddit.</string>
+    <string name="concepts_image_description_note">Generating image descriptions is intended for text-heavy images.</string>
+    <string name="concepts_storage_permissions">Storage permission required to create concepts.</string>
+    <string name="concepts_delete_alert_title">Delete concepts</string>
+    <string name="concepts_delete_alert_description">Delete %1$d %2$s?</string>
+    <plurals name="concept_count">
+        <item quantity="one">concept</item>
+        <item quantity="other">concepts</item>
+    </plurals>
+    <string name="create_concept_modal_title">Create concept</string>
+    <string name="edit_concept_modal_title">Edit concept</string>
+    <string name="pin_unpin_concept_action">Pin / Unpin </string>
+    <string name="placeholders_add_concept">Describe your new concept</string>
+    <string name="concepts_wifi_warning_alert_title">Not connected to Wi-Fi</string>
+    <string name="concepts_wifi_warning_alert_content">Generating descriptions can use a lot of network data. Do you want to continue without connecting to Wi-Fi?</string>
+    <string name="concepts_allowed_tag_collection_menu_action">Allowed tag collections</string>
+    <string name="concepts_allowed_auto_collection_menu_action">Allowed auto collections</string>
+    <string name="concepts_generate_summaries_menu_action">Generate image descriptions</string>
+    <string name="concepts_updating_matching_media">Updating matching media…</string>
+
+    <!--Collections Screen-->
+    <string name="collections_storage_permissions">Storage permission required to create collections.</string>
+    <string name="collections_no_collections_title">No Collections</string>
+    <string name="collections_no_collections_items_title">No items</string>
+    <string name="collections_auto_collections_description">Auto collections are created by automatically grouping visually similar media after a scan.</string>
+    <string name="collections_tag_collections_description">Tag collections are created when you tag media.</string>
+    <string name="collections_delete_collections_alert_title">Delete collections</string>
+    <string name="collections_delete_collections_alert_description">Delete %1$d %2$s, removing all related tags?</string>
+    <plurals name="collection_count">
+        <item quantity="one">collection</item>
+        <item quantity="other">collections</item>
+    </plurals>
+    <string name="collections_primary_collection_label">Primary collection</string>
+
+
+    <!--Model Manager-->
+    <string name="delete_model_alert_title">Delete model</string>
+    <string name="delete_model_alert_description">Press `OK` to delete model.</string>
+    <!--Model List-->
+    <string name="download_model_alert_title">Download model</string>
+    <string name="download_model_alert_description">Press `OK` to download model. This will open your browser.</string>
+
+    <!--Placeholders-->
+    <string name ="placeholders_add_tag">Enter tag name</string>
+    <string name="placeholders_collection_name">Enter collection name</string>
+    <string name="placeholders_search_images">Search images</string>
+    <string name="placeholders_search_videos">Search videos</string>
+    <string name="placeholders_search_by_tag">Search by tag (#tag)</string>
+    <string name="placeholders_search_by_tag_query">Search by tag (#tag query)</string>
+    <string name="placeholders_search_descriptions">Search descriptions (text: query)</string>
+    <string name="placeholders_media_detail_description">Describe what this is about and or why it\'s important or useful.</string>
+
+    <!--Updates-->
+    <string name="update_add_search_description_operator">Added search operator for searching media descriptions (text: your query)</string>
+    <string name="update_improve_search">Other search improvements</string>
+    <string name="update_minor_improvements">Other minor bug fixes</string>
+</resources>

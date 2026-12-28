@@ -82,8 +82,7 @@ dependencies {
     implementation(project(":core"))
     implementation(project(":cloud"))
     implementation(project(":benchmarks"))
-
-    implementation(platform(libs.androidx.compose.bom))
+    implementation(project(":ui"))
 
     // Koin DI
     implementation(libs.koin.core)
@@ -94,20 +93,9 @@ dependencies {
     // SplashScreen
     implementation(libs.androidx.core.splashscreen)
 
-    implementation(libs.androidx.appcompat)
-    implementation(libs.material)
-    implementation(libs.androidx.constraintlayout)
     implementation (libs.kotlinx.serialization.json)
-    implementation (libs.androidx.work.runtime.ktx)
-    implementation(libs.androidx.activity.compose)
-    implementation(libs.androidx.ui)
-    implementation(libs.androidx.material3)
-    implementation(libs.androidx.ui.tooling.preview)
-    implementation(libs.androidx.lifecycle.viewmodel.compose)
-    implementation(libs.androidx.navigation.compose)
-    implementation(libs.androidx.material.icons.extended)
 
-    debugImplementation(libs.androidx.ui.tooling)
+    implementation (libs.androidx.work.runtime.ktx)
 
     androidTestImplementation(libs.androidx.espresso.core)
 }

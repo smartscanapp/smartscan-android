@@ -24,8 +24,8 @@ import com.fpf.smartscan.core.index.VideoIndexListener
 import com.fpf.smartscan.core.media.MediaType
 import com.fpf.smartscan.core.tag.TagManager
 import com.fpf.smartscan.settings.loadSettings
-import com.fpf.smartscan.ui.permissions.StorageAccess
-import com.fpf.smartscan.ui.permissions.getStorageAccess
+import com.fpf.smartscan.permissions.StorageAccess
+import com.fpf.smartscan.permissions.getStorageAccess
 import com.fpf.smartscan.workers.ConceptsReminderWorker
 import com.fpf.smartscan.workers.DedupeWorker
 import com.fpf.smartscan.workers.IndexWorker

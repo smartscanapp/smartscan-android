@@ -4,6 +4,10 @@ import android.util.Log
 import android.widget.Toast
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Explore
+import androidx.compose.material.icons.filled.Lightbulb
+import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material3.*
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavType
@@ -27,9 +31,9 @@ import com.fpf.smartscan.core.index.IndexingStatus
 import com.fpf.smartscan.core.collections.MediaCollection
 import com.fpf.smartscan.core.media.MediaType
 import com.fpf.smartscan.navigation.Routes
-import com.fpf.smartscan.navigation.BottomNavigationBar
+import com.fpf.smartscan.ui.components.navigation.BottomNavigationBar
 import com.fpf.smartscan.navigation.NavDataKeys
-import com.fpf.smartscan.navigation.TopBarState
+import com.fpf.smartscan.ui.components.navigation.TopBarState
 import com.fpf.smartscan.core.search.SemanticSearchQuery
 import com.fpf.smartscan.notifications.NotificationChannels
 import com.fpf.smartscan.notifications.showNotification
@@ -37,9 +41,10 @@ import com.fpf.smartscan.ui.components.ScanLoadingView
 import com.fpf.smartscan.ui.components.ScanModal
 import com.fpf.smartscan.ui.components.UpdatePopUp
 import com.fpf.smartscan.ui.components.modals.ProgressModal
-import com.fpf.smartscan.ui.permissions.RequestPermissions
-import com.fpf.smartscan.ui.permissions.StorageAccess
-import com.fpf.smartscan.ui.permissions.getStorageAccess
+import com.fpf.smartscan.permissions.RequestPermissions
+import com.fpf.smartscan.permissions.StorageAccess
+import com.fpf.smartscan.permissions.getStorageAccess
+import com.fpf.smartscan.ui.components.navigation.BottomNavItem
 import com.fpf.smartscan.ui.screens.bin.BinScreen
 import com.fpf.smartscan.ui.screens.collections.CollectionItemsScreen
 import com.fpf.smartscan.ui.screens.collections.CollectionsScreen
@@ -51,7 +56,6 @@ import com.fpf.smartscan.ui.screens.search.SearchScreen
 import com.fpf.smartscan.ui.screens.settings.SettingsDetailScreen
 import com.fpf.smartscan.ui.screens.settings.SettingsScreen
 import com.fpf.smartscan.ui.screens.settings.SettingsViewModel
-import com.fpf.smartscan.ui.shared.MediaViewModel
 import com.fpf.smartscan.utils.rememberNetworkAvailable
 import com.fpf.smartscansdk.ml.models.ModelName
 import org.koin.compose.viewmodel.koinViewModel
@@ -63,6 +67,12 @@ fun Main(
     onAppReady: () -> Unit,
     onRestartApp: () -> Unit,
 ) {
+    val bottomNavItems = listOf(
+        BottomNavItem(Routes.EXPLORE, stringResource(R.string.title_explore), Icons.Filled.Explore),
+        BottomNavItem(Routes.COLLECTIONS, stringResource(R.string.title_collections), Icons.Filled.PhotoLibrary),
+        BottomNavItem(Routes.CONCEPTS, stringResource(R.string.title_concepts), Icons.Filled.Lightbulb),
+    )
+
     val context = LocalContext.current
     val topBarState = remember { mutableStateOf(TopBarState()) }
     val navController = rememberNavController()
@@ -196,7 +206,7 @@ fun Main(
                 }
             },
             bottomBar = { if(!isIndexing){
-                BottomNavigationBar(navController)
+                BottomNavigationBar(navController, bottomNavItems)
             } }
         ) { paddingValues ->
             Box(

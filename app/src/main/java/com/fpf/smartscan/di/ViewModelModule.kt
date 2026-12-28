@@ -9,7 +9,7 @@ import com.fpf.smartscan.ui.screens.concepts.ConceptItemsViewModel
 import com.fpf.smartscan.ui.screens.concepts.ConceptsViewModel
 import com.fpf.smartscan.ui.screens.search.SearchViewModel
 import com.fpf.smartscan.ui.screens.settings.SettingsViewModel
-import com.fpf.smartscan.ui.shared.MediaViewModel
+import com.fpf.smartscan.MediaViewModel
 import org.koin.dsl.module
 
 val viewModelModule = module {

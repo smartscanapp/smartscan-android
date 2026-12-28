@@ -116,8 +116,8 @@
     <string name="search_error_empty_query">Query cannot be empty.</string>
     <string name="search_error_unknown">An unknown error occurred.</string>
     <string name="search_error_index_loading">Error loading index.</string>
-    <string name="search_image_scan_progress_bar_label">Scanning images</string>
-    <string name="search_video_scan_progress_bar_label">Scanning videos</string>
+    <string name="image_scan_progress_bar_label">Scanning images</string>
+    <string name="video_scan_progress_bar_label">Scanning videos</string>
     <string name="search_tags_label">Tags</string>
     <string name="search_recent_searches_label">Recent searches</string>
     <string name="search_date_range_label">Date range</string>

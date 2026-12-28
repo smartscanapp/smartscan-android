@@ -45,14 +45,14 @@ import com.fpf.smartscan.core.media.MediaType
 import com.fpf.smartscan.core.media.PlayerPool
 import com.fpf.smartscan.core.media.format
 import com.fpf.smartscan.events.ConceptItemEventType
-import com.fpf.smartscan.navigation.TopBarState
+import com.fpf.smartscan.ui.components.navigation.TopBarState
 import com.fpf.smartscan.ui.action.MenuActionConfig
 import com.fpf.smartscan.ui.components.common.DropDownMenuWrapper
 import com.fpf.smartscan.ui.components.concepts.ConceptItemsList
 import com.fpf.smartscan.ui.components.media.MediaViewer
 import com.fpf.smartscan.ui.components.pickers.OptionPicker
 import com.fpf.smartscan.ui.components.placeholders.EmptyItemsScreen
-import com.fpf.smartscan.ui.shared.MediaViewModel
+import com.fpf.smartscan.MediaViewModel
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
