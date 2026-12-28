@@ -8,7 +8,6 @@ val clusterModule = module {
     single {
         ClusterManager(
             clusterMetadataRepository = get(),
-            clusterCrossRefRepository = get(),
             clusterEmbedStore = get(CLUSTER_EMBED_STORE),
             imageEmbedStore = get(IMAGE_EMBED_STORE),
             videoEmbedStore = get(VIDEO_EMBED_STORE)

@@ -6,10 +6,14 @@ import com.fpf.smartscan.core.collections.MediaCollection
 import com.fpf.smartscan.core.media.MediaType
 import com.fpf.smartscan.core.tag.NewTag
 import com.fpf.smartscan.core.tag.Tag
+import com.fpf.smartscan.core.tag.TagCrossRef
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlin.collections.map
 
-class TagRepository(private val dao: TagDao) {
+class TagRepository(
+     private val dao: TagDao,
+     private val crossrefDao: TagCrossRefDao) {
      val allTags: Flow<List<Tag>> = dao.getAllFlow().map{tags -> tags.map{it.toDomain()}}
 
      fun getCollections(): Flow<List<MediaCollection>> = dao.getCollections().map{ collections -> collections.map{it.toDomain()}}
@@ -35,4 +39,10 @@ class TagRepository(private val dao: TagDao) {
      suspend fun deleteTagsById(ids: List<Long>) = dao.deleteByIds(ids)
 
      suspend fun clear() = dao.clear()
+
+     suspend fun getAllCrossRefs(): List<TagCrossRef> = crossrefDao.getAllCrossRefs().map{it.toDomain()}
+     suspend fun moveTagCrossRefs(primaryTagId: Long, tagIds: List<Long>) = crossrefDao.moveCrossRefs(primaryTagId, tagIds)
+     suspend fun insertTagCrossRefs(crossRefs: List<TagCrossRef>) = crossrefDao.insert(crossRefs.map{it.toEntity()})
+     suspend fun deleteMediaMatchTag(ids: List<Long>, tagId: Long, mediaType: MediaType) = crossrefDao.deleteMediaMatchingTag(ids, mediaType, tagId)
+     suspend fun clearCrossRefs() = crossrefDao.clear()
 }

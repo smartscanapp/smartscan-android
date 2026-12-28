@@ -7,7 +7,6 @@ val conceptModule = module {
     single {
         ConceptManager(
             conceptRepository = get(),
-            conceptCrossRefRepository = get(),
             conceptEmbedStore = get(CONCEPT_EMBED_STORE),
             imageConceptEmbedStore = get(CONCEPT_IMAGE_EMBED_STORE),
             videoConceptEmbedStore = get(CONCEPT_VIDEO_EMBED_STORE)

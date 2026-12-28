@@ -7,7 +7,6 @@ val tagModule = module {
     single {
         TagManager(
             tagRepository = get(),
-            tagCrossRefRepository = get(),
         )
     }
 }

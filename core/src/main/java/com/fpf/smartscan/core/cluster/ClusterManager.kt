@@ -4,7 +4,6 @@ import android.content.Context
 import android.util.Log
 import com.fpf.smartscan.core.collections.CollectionManager
 import com.fpf.smartscan.core.collections.MediaCollection
-import com.fpf.smartscan.core.data.clusters.ClusterCrossRefRepository
 import com.fpf.smartscan.core.data.clusters.ClusterMetadataRepository
 import com.fpf.smartscan.core.data.mappers.toIncrementalClusterMetadata
 import com.fpf.smartscan.core.embeds.EmbeddingStoresFilesQuant
@@ -30,7 +29,6 @@ class ClusterManager(
     private val clusterEmbedStore: FileEmbeddingStore,
     private val imageEmbedStore: FileEmbeddingStore,
     private val videoEmbedStore: FileEmbeddingStore,
-    private val clusterCrossRefRepository: ClusterCrossRefRepository,
     private val clusterMetadataRepository: ClusterMetadataRepository,
 ): CollectionManager<MediaItem, MediaCollection> {
     companion object {
@@ -47,9 +45,9 @@ class ClusterManager(
     val allCollectionsFlow = clusterMetadataRepository.getCollections()
 
     override suspend fun merge(primaryCollectionId: Long, secondaryCollectionIds: List<Long>){
-        val otherClustersCrossRefs = clusterCrossRefRepository.getByClusterIds(secondaryCollectionIds)
+        val otherClustersCrossRefs = clusterMetadataRepository.getByClusterIds(secondaryCollectionIds)
         val updatedClusterCrossRefs = otherClustersCrossRefs.map { it.copy(clusterId = primaryCollectionId) }
-        clusterCrossRefRepository.upsertClusterCrossRefs(updatedClusterCrossRefs)
+        clusterMetadataRepository.upsertClusterCrossRefs(updatedClusterCrossRefs)
 
         // Delete clusters which are being merged (cascades all related crossrefs)
         clusterMetadataRepository.deleteMetadata(secondaryCollectionIds)
@@ -64,7 +62,7 @@ class ClusterManager(
 
     suspend fun assign(items: Set<MediaItem>, clusterId: Long){
         val crossRefs = items.map { ClusterCrossRef(clusterId = clusterId, mediaId = it.id, mediaType = it.type) }
-        clusterCrossRefRepository.upsertClusterCrossRefs(crossRefs)
+        clusterMetadataRepository.upsertClusterCrossRefs(crossRefs)
     }
 
     override suspend fun rename(collectionId: Long, name: String){
@@ -110,7 +108,7 @@ class ClusterManager(
 
 
     suspend fun sync(clusterId: Long){
-        val clusterCrossRefs = clusterCrossRefRepository.getByClusterIds(listOf(clusterId))
+        val clusterCrossRefs = clusterMetadataRepository.getByClusterIds(listOf(clusterId))
 
         // Delete cluster from embed store if there is no items in cluster
         if(clusterCrossRefs.isEmpty()) {
@@ -223,7 +221,7 @@ class ClusterManager(
             val mediaType = it.key.second
             ClusterCrossRef(clusterId = it.value, mediaId = it.key.first, mediaType = mediaType)
         }
-        clusterCrossRefRepository.upsertClusterCrossRefs(crossRefs)
+        clusterMetadataRepository.upsertClusterCrossRefs(crossRefs)
 
         clusterResult.merges?.let { merges ->
             for ([primaryCluster, secondaryClusters] in merges.entries){

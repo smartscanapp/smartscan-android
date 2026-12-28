@@ -9,12 +9,11 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.paging.Pager
 import androidx.paging.PagingConfig
-import androidx.paging.PagingData
 import androidx.paging.cachedIn
 import com.fpf.smartscan.R
 import com.fpf.smartscan.core.concepts.Concept
 import com.fpf.smartscan.constants.PrefsKeys
-import com.fpf.smartscan.core.data.concepts.ConceptCrossRefRepository
+import com.fpf.smartscan.core.data.concepts.ConceptRepository
 import com.fpf.smartscan.core.data.paging.ConceptPagingSource
 import com.fpf.smartscan.core.data.media.MediaMetadataRepository
 import com.fpf.smartscan.core.media.MediaItem
@@ -30,14 +29,13 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 class ConceptItemsViewModel(
     application: Application,
-    private val conceptCrossRefRepository: ConceptCrossRefRepository,
+    private val conceptRepository: ConceptRepository,
     private val mediaMetadataRepository: MediaMetadataRepository,
     private val sharedPrefs: SharedPreferences
 ) : AndroidViewModel(application) {
@@ -106,7 +104,7 @@ class ConceptItemsViewModel(
         val concept = _state.value.concept?: return
         viewModelScope.launch(Dispatchers.IO) {
             try {
-                conceptCrossRefRepository.setCrossRefHidden(item.id, item.type, concept.id, !item.isHidden)
+                conceptRepository.setCrossRefHidden(item.id, item.type, concept.id, !item.isHidden)
                 _event.emit(ConceptItemEvent(ConceptItemEventType.HIDE, success = true))
             }catch (e: Exception){
                 Log.e(TAG, "Error in toggleHide", e)
