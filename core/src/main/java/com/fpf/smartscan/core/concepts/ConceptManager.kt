@@ -1,6 +1,5 @@
 package com.fpf.smartscan.core.concepts
 
-import com.fpf.smartscan.core.data.concepts.ConceptCrossRefRepository
 import com.fpf.smartscan.core.data.concepts.ConceptRepository
 import com.fpf.smartscan.core.media.MediaType
 import com.fpf.smartscan.core.search.toSimsMap
@@ -12,7 +11,6 @@ import com.fpf.smartscansdk.core.embeddings.toQInt8Embed
 
 class ConceptManager(
     private val conceptRepository: ConceptRepository,
-    private val conceptCrossRefRepository: ConceptCrossRefRepository,
     private val conceptEmbedStore: FileEmbeddingStore,
     private val imageConceptEmbedStore: FileEmbeddingStore,
     private val videoConceptEmbedStore: FileEmbeddingStore,
@@ -67,10 +65,10 @@ class ConceptManager(
         val crossRefsToAdd = findConceptLinksToAdd( mediaEmbed, type)
 
         if(crossRefsToDelete.isNotEmpty()){
-            conceptCrossRefRepository.delete(crossRefsToDelete)
+            conceptRepository.deleteCrossrefs(crossRefsToDelete)
         }
         if(crossRefsToAdd.isNotEmpty()){
-            conceptCrossRefRepository.insertConceptCrossRefs(crossRefsToAdd)
+            conceptRepository.insertConceptCrossRefs(crossRefsToAdd)
         }
 
         return ConceptUpdateLinksResult(
@@ -80,7 +78,7 @@ class ConceptManager(
     }
 
     suspend fun deleteConceptLinks(mediaStoreId: Long, type: MediaType) {
-        conceptCrossRefRepository.delete(mediaStoreId, type)
+        conceptRepository.deleteCrossrefs(mediaStoreId, type)
         val mediaConceptEmbedStore = getMediaConceptEmbedStore(type)
         mediaConceptEmbedStore.remove(listOf(mediaStoreId))
     }
@@ -104,7 +102,7 @@ class ConceptManager(
     private suspend fun findAndUpdateMediaMatchingConcept(conceptId: Long){
         val mediaMatchesMap = findMediaMatchingConcept(conceptId)
         val crossrefs = mediaMatchesMap.map{ConceptCrossRef(mediaId = it.first, mediaType=it.second, conceptId = conceptId, similarity = it.third)}
-        conceptCrossRefRepository.insertConceptCrossRefs(crossrefs)
+        conceptRepository.insertConceptCrossRefs(crossrefs)
     }
 
     private suspend fun findMediaMatchingConcept(conceptId: Long): List<Triple<Long, MediaType, Float>>{

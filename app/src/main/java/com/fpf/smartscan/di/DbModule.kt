@@ -2,7 +2,6 @@ package com.fpf.smartscan.di
 
 import com.fpf.smartscan.core.data.MediaDatabase
 import com.fpf.smartscan.core.data.clusters.ClusterMetadataRepository
-import com.fpf.smartscan.core.data.concepts.ConceptCrossRefRepository
 import com.fpf.smartscan.core.data.concepts.ConceptRepository
 import com.fpf.smartscan.core.data.media.MediaMetadataRepository
 import com.fpf.smartscan.core.data.tags.TagRepository
@@ -26,7 +25,6 @@ val dbModule = module {
     single { MediaMetadataRepository(get()) }
     single { TagRepository(get(), get()) }
     single { ClusterMetadataRepository(get(), get()) }
-    single { ConceptCrossRefRepository(get()) }
-    single { ConceptRepository(get()) }
+    single { ConceptRepository(get(), get()) }
 
 }
