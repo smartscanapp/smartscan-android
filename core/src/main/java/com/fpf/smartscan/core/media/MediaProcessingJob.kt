@@ -1,7 +1,5 @@
-package com.fpf.smartscan.core.jobs
+package com.fpf.smartscan.core.media
 
-import com.fpf.smartscan.core.media.MediaItem
-import com.fpf.smartscan.core.media.MediaType
 import com.fpf.smartscansdk.core.embeddings.StoredEmbedding
 
 sealed interface MediaProcessingJob{

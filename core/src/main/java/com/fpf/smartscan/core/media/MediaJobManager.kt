@@ -2,7 +2,6 @@ package com.fpf.smartscan.core.media
 
 import com.fpf.smartscan.core.concepts.ConceptManager
 import com.fpf.smartscan.core.data.media.MediaMetadataRepository
-import com.fpf.smartscan.core.jobs.MediaProcessingJob
 import com.fpf.smartscan.core.jobs.Queue
 import com.fpf.smartscan.core.models.ModelRepository
 import com.fpf.smartscansdk.core.embeddings.FileEmbeddingStore

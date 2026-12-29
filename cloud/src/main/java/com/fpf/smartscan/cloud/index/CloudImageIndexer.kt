@@ -4,7 +4,7 @@ import android.content.ContentUris
 import android.content.Context
 import android.provider.MediaStore
 import com.fpf.smartscan.core.data.media.MediaMetadataRepository
-import com.fpf.smartscan.core.jobs.MediaProcessingJob
+import com.fpf.smartscan.core.media.MediaProcessingJob
 import com.fpf.smartscan.core.media.MediaJobManager
 import com.fpf.smartscan.core.media.MediaItem
 import com.fpf.smartscan.core.utils.uriToBase64
