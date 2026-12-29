@@ -11,6 +11,7 @@ import com.fpf.smartscan.core.media.MediaItem
 import com.fpf.smartscan.core.media.MediaType
 import com.fpf.smartscan.core.utils.reservoirSample
 import com.fpf.smartscansdk.core.cluster.Cluster
+import com.fpf.smartscansdk.core.cluster.ClusterResult
 import com.fpf.smartscansdk.core.cluster.IncrementalClusterer
 import com.fpf.smartscansdk.core.embeddings.Embedding
 import com.fpf.smartscansdk.core.embeddings.FileEmbeddingStore
@@ -24,6 +25,10 @@ import kotlin.collections.map
 import kotlin.collections.mapNotNull
 import kotlin.math.sqrt
 import kotlin.random.Random
+
+
+typealias TypedMediaId = Pair<Long, MediaType>
+typealias MediaClusterResult = ClusterResult<TypedMediaId>
 
 class ClusterManager(
     private val clusterEmbedStore: FileEmbeddingStore,
