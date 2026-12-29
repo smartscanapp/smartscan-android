@@ -2,7 +2,7 @@ package com.fpf.smartscan.di
 
 import android.content.Context
 import com.fpf.smartscan.constants.PrefsNames
-import com.fpf.smartscan.core.storage.EncryptedStorage
+import com.fpf.smartscan.core.data.EncryptedStorage
 import org.koin.android.ext.koin.androidContext
 import org.koin.dsl.module
 

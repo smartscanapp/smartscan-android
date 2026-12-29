@@ -1,4 +1,4 @@
-package com.fpf.smartscan.core.storage
+package com.fpf.smartscan.core.data
 
 import android.content.SharedPreferences
 import androidx.core.content.edit

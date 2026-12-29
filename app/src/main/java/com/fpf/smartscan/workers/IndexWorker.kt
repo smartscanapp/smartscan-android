@@ -33,7 +33,7 @@ import com.fpf.smartscan.core.index.getUnindexedMedia
 import com.fpf.smartscan.core.media.MediaJobManager
 import com.fpf.smartscan.core.media.MediaType
 import com.fpf.smartscan.core.models.ModelRepository
-import com.fpf.smartscan.core.storage.EncryptedStorage
+import com.fpf.smartscan.core.data.EncryptedStorage
 import com.fpf.smartscan.notifications.NotificationChannels
 import com.fpf.smartscan.notifications.showNotification
 import com.fpf.smartscan.settings.loadSettings

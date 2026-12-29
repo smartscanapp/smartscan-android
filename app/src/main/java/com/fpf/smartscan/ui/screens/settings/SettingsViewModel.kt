@@ -9,7 +9,7 @@ import com.fpf.smartscan.constants.EncryptedStorageKeys
 import com.fpf.smartscan.core.data.MediaDatabase
 import com.fpf.smartscan.core.errors.AppException
 import com.fpf.smartscan.core.models.ModelRepository
-import com.fpf.smartscan.core.storage.EncryptedStorage
+import com.fpf.smartscan.core.data.EncryptedStorage
 import com.fpf.smartscan.events.BackupEvent
 import com.fpf.smartscan.events.BackupEventType
 import com.fpf.smartscan.events.ModelEvent
