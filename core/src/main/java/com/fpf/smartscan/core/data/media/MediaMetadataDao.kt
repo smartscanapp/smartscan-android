@@ -5,7 +5,6 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Update
-import com.fpf.smartscan.core.data.MediaIdType
 import com.fpf.smartscan.core.data.clusters.ClusterVote
 import com.fpf.smartscan.core.media.MediaType
 
