@@ -33,7 +33,7 @@ import com.fpf.smartscan.core.index.getUnindexedMedia
 import com.fpf.smartscan.core.media.MediaJobManager
 import com.fpf.smartscan.core.media.MediaType
 import com.fpf.smartscan.core.models.ModelRepository
-import com.fpf.smartscan.core.data.EncryptedStorage
+import com.fpf.smartscan.core.data.EncryptedSharedPrefs
 import com.fpf.smartscan.notifications.NotificationChannels
 import com.fpf.smartscan.notifications.showNotification
 import com.fpf.smartscan.settings.loadSettings
@@ -131,7 +131,7 @@ class IndexWorker(context: Context, workerParams: WorkerParameters) :
     private val imageConceptsEmbedStore: FileEmbeddingStore by inject(CONCEPT_IMAGE_EMBED_STORE)
     private val mediaJobManager: MediaJobManager by inject()
     private val sharedPrefs: SharedPreferences by inject()
-    private val encryptedStorage: EncryptedStorage by inject()
+    private val encryptedStorage: EncryptedSharedPrefs by inject()
     private val mediaTypes = inputData.getIntArray(MEDIA_TYPES_KEY)?.toList()?.mapNotNull{ MediaType.fromCode(it) }?: emptyList()
     private val indexJob = inputData.getString(INDEX_JOB_TYPE_KEY)?.let {IndexJobType.valueOf(it)}
     private val isBackgroundScan = mediaTypes.isEmpty() && indexJob == null

@@ -5,7 +5,7 @@ import androidx.core.content.edit
 import com.fpf.smartscan.core.utils.CryptoUtils
 
 
-class EncryptedStorage(
+class EncryptedSharedPrefs(
     private val sharedPrefs: SharedPreferences,
     private val cryptoUtils: CryptoUtils
 ) {

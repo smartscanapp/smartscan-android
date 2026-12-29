@@ -9,7 +9,7 @@ import com.fpf.smartscan.constants.EncryptedStorageKeys
 import com.fpf.smartscan.core.data.MediaDatabase
 import com.fpf.smartscan.core.errors.AppException
 import com.fpf.smartscan.core.models.ModelRepository
-import com.fpf.smartscan.core.data.EncryptedStorage
+import com.fpf.smartscan.core.data.EncryptedSharedPrefs
 import com.fpf.smartscan.events.BackupEvent
 import com.fpf.smartscan.events.BackupEventType
 import com.fpf.smartscan.events.ModelEvent
@@ -34,7 +34,7 @@ class SettingsViewModel(
     application: Application,
     private val modelRepository: ModelRepository,
     private val sharedPrefs: SharedPreferences,
-    private val encryptedStorage: EncryptedStorage
+    private val encryptedStorage: EncryptedSharedPrefs
 ) : AndroidViewModel(application) {
     private val _appSettings = MutableStateFlow(AppSettings())
     val appSettings: StateFlow<AppSettings> = _appSettings
