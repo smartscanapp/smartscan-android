@@ -37,7 +37,6 @@ import com.fpf.smartscan.core.data.EncryptedSharedPrefs
 import com.fpf.smartscan.notifications.NotificationChannels
 import com.fpf.smartscan.notifications.showNotification
 import com.fpf.smartscan.settings.loadSettings
-import com.fpf.smartscan.utils.getTimeInMinutesAndSeconds
 import com.fpf.smartscansdk.core.processors.ProcessorResult
 import com.fpf.smartscansdk.ml.models.ModelAssetSource
 import com.fpf.smartscansdk.ml.embeddings.clip.ClipImageEmbedder
@@ -353,5 +352,11 @@ class IndexWorker(context: Context, workerParams: WorkerParameters) :
     }
     private fun executeAsServiceCloud(images: Int): Boolean {
         return images >= CLOUD_IMAGE_SERVICE_THRESHOLD || !isBackgroundScan
+    }
+
+    private fun getTimeInMinutesAndSeconds(milliseconds: Long): Pair<Long, Long> {
+        val seconds = milliseconds / 1000
+        val minutes = seconds / 60
+        return Pair(minutes, seconds % 60)
     }
 }
