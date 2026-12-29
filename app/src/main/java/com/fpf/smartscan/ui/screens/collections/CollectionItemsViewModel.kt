@@ -20,8 +20,6 @@ import com.fpf.smartscan.core.collections.MediaCollection
 import com.fpf.smartscan.core.data.paging.CollectionPagingSource
 import com.fpf.smartscan.core.data.mappers.toItem
 import com.fpf.smartscan.core.data.media.MediaMetadataRepository
-import com.fpf.smartscan.events.CollectionItemEvent
-import com.fpf.smartscan.events.CollectionItemEventType
 import com.fpf.smartscan.core.collections.CollectionType
 import com.fpf.smartscan.core.media.MediaItem
 import com.fpf.smartscan.core.media.MediaType

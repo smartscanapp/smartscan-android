@@ -44,7 +44,6 @@ import com.fpf.smartscan.core.media.MediaItem
 import com.fpf.smartscan.core.media.MediaType
 import com.fpf.smartscan.core.media.PlayerPool
 import com.fpf.smartscan.core.media.format
-import com.fpf.smartscan.events.ConceptItemEventType
 import com.fpf.smartscan.ui.components.navigation.TopBarState
 import com.fpf.smartscan.ui.action.MenuActionConfig
 import com.fpf.smartscan.ui.components.common.DropDownMenuWrapper

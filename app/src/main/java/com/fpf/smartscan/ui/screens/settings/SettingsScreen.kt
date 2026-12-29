@@ -34,7 +34,6 @@ import androidx.core.net.toUri
 import com.fpf.smartscan.navigation.Routes
 import com.fpf.smartscan.constants.colorSchemeDisplayNames
 import com.fpf.smartscan.constants.themeModeDisplayNames
-import com.fpf.smartscan.events.BackupEventType
 import com.fpf.smartscan.navigation.SettingsRoutes
 import com.fpf.smartscan.ui.components.navigation.TopBarState
 import com.fpf.smartscan.ui.action.SettingActionConfig

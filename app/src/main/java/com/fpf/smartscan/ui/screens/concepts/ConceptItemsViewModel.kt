@@ -19,8 +19,6 @@ import com.fpf.smartscan.core.data.media.MediaMetadataRepository
 import com.fpf.smartscan.core.media.MediaItem
 import com.fpf.smartscan.core.media.MediaType
 import com.fpf.smartscan.core.search.SortBy
-import com.fpf.smartscan.events.ConceptItemEvent
-import com.fpf.smartscan.events.ConceptItemEventType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow

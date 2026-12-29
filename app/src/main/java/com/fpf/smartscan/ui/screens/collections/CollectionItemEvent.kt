@@ -1,4 +1,4 @@
-package com.fpf.smartscan.events
+package com.fpf.smartscan.ui.screens.collections
 
 enum class CollectionItemEventType {
     MOVE,

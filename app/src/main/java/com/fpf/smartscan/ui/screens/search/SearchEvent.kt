@@ -1,4 +1,4 @@
-package com.fpf.smartscan.events
+package com.fpf.smartscan.ui.screens.search
 
 
 enum class SearchEventType {

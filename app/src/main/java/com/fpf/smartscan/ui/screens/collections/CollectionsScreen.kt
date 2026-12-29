@@ -53,7 +53,6 @@ import com.fpf.smartscan.ui.components.modals.TextInputModal
 import com.fpf.smartscan.ui.screens.collections.CollectionsViewModel.Companion.TOP_N
 import com.fpf.smartscan.R
 import androidx.compose.ui.res.stringResource
-import com.fpf.smartscan.events.CollectionEventType
 import com.fpf.smartscan.core.collections.CollectionType
 import com.fpf.smartscan.core.collections.MediaCollection
 import com.fpf.smartscan.core.collections.MediaCollection.Companion.UNLABELLED_COLLECTION

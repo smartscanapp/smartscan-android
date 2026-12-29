@@ -23,8 +23,6 @@ import com.fpf.smartscan.constants.PrefsKeys
 import com.fpf.smartscan.core.data.mappers.toItem
 import com.fpf.smartscan.core.data.media.MediaMetadataRepository
 import com.fpf.smartscan.core.media.BaseMediaFilter
-import com.fpf.smartscan.events.SearchEvent
-import com.fpf.smartscan.events.SearchEventType
 import com.fpf.smartscan.core.media.MediaItem
 import com.fpf.smartscan.core.media.MediaType
 import com.fpf.smartscan.core.utils.canOpenUri

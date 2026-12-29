@@ -10,9 +10,6 @@ import com.fpf.smartscan.core.data.MediaDatabase
 import com.fpf.smartscan.core.errors.AppException
 import com.fpf.smartscan.core.models.ModelRepository
 import com.fpf.smartscan.core.data.EncryptedSharedPrefs
-import com.fpf.smartscan.events.BackupEvent
-import com.fpf.smartscan.events.BackupEventType
-import com.fpf.smartscan.events.ModelEvent
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -41,8 +38,6 @@ class SettingsViewModel(
 
     private val _openaiApiKey = MutableStateFlow<String?>(null)
     val openaiApiKey: StateFlow<String?> = _openaiApiKey
-    private val _modelEvent = MutableSharedFlow<ModelEvent>()
-    val modelEvent = _modelEvent.asSharedFlow()
 
     private val _backupEvent = MutableSharedFlow<BackupEvent>()
     val backupEvent = _backupEvent.asSharedFlow()
