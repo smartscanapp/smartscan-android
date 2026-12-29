@@ -32,8 +32,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.fpf.smartscan.R
 import androidx.core.net.toUri
 import com.fpf.smartscan.navigation.Routes
-import com.fpf.smartscan.constants.colorSchemeDisplayNames
-import com.fpf.smartscan.constants.themeModeDisplayNames
 import com.fpf.smartscan.navigation.SettingsRoutes
 import com.fpf.smartscan.ui.components.navigation.TopBarState
 import com.fpf.smartscan.ui.action.SettingActionConfig
@@ -71,6 +69,16 @@ fun SettingsScreen(
     }
 
     val screenTitle = stringResource(R.string.title_settings)
+    val colorSchemeDisplayNames = mapOf(
+        ColorSchemeType.DEFAULT to "Default",
+        ColorSchemeType.SMARTSCAN to "SmartScan"
+    )
+
+    val themeModeDisplayNames = mapOf(
+        ThemeMode.LIGHT to "Light",
+        ThemeMode.DARK to "Dark",
+        ThemeMode.SYSTEM to "System"
+    )
 
     LaunchedEffect(Unit) {
         onTopBarChange(
