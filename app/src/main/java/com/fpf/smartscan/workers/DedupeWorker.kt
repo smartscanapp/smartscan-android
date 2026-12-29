@@ -10,7 +10,6 @@ import com.fpf.smartscan.di.IMAGE_EMBED_STORE
 import com.fpf.smartscansdk.core.embeddings.FileEmbeddingStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import com.fpf.smartscan.core.embeds.dedupe
 import com.fpf.smartscan.core.media.MediaType
 import com.fpf.smartscan.notifications.NotificationChannels
 import org.koin.core.component.KoinComponent
@@ -25,6 +24,7 @@ import java.io.FileOutputStream
 import java.util.concurrent.TimeUnit
 import kotlin.getValue
 import androidx.core.app.NotificationCompat
+import com.fpf.smartscansdk.core.embeddings.dedupe
 
 class DedupeWorker(context: Context, workerParams: WorkerParameters) :
     CoroutineWorker(context, workerParams), KoinComponent {
@@ -96,7 +96,7 @@ class DedupeWorker(context: Context, workerParams: WorkerParameters) :
 //            val start = System.currentTimeMillis()
 
             val duplicateIds = withContext(Dispatchers.Default) {
-               dedupe(candidates, DEDUPE_THRESHOLD, nonDuplicates)
+                dedupe(candidates, DEDUPE_THRESHOLD, nonDuplicates)
             }
 //            val time = System.currentTimeMillis() - start
 //            Log.i(TAG, "Dedupe results | time=$time ms, duplicateIds=${duplicateIds.size}, candidates=${candidates.size}, nonDuplicates=${nonDuplicates.size}")
