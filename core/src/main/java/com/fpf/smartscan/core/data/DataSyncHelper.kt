@@ -7,10 +7,7 @@ import com.fpf.smartscan.core.cluster.ClusterManager
 import com.fpf.smartscan.core.data.media.MediaMetadataRepository
 import com.fpf.smartscan.core.media.MediaStoreHelper
 import com.fpf.smartscan.core.media.MediaType
-import com.fpf.smartscan.core.media.removeStaleMedia
 import com.fpf.smartscansdk.core.embeddings.FileEmbeddingStore
-import com.fpf.smartscansdk.core.embeddings.toQInt8Embed
-import java.io.File
 
 object DataSyncHelper {
     const val TAG = "DataSyncHelper"
@@ -68,7 +65,7 @@ object DataSyncHelper {
             if (mediaToPurge.isNotEmpty()) {
                 // Must get clusters first because deleting media causes cascading of cluster crossrefs (will break if not)
                 clustersToSync = clusterManager.getClustersMatchingMedia(mediaToPurge, mediaType).map{it.clusterId}
-                removeStaleMedia(mediaToPurge, mediaType, embedStores, mediaMetadataRepository)
+                mediaMetadataRepository.deleteByMediaIds(mediaToPurge, mediaType, embedStores)
                 Log.d(TAG, "${mediaType.name}: Removed ${mediaToPurge.size} stale items")
             }
             return clustersToSync

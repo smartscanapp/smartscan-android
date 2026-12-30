@@ -51,7 +51,7 @@ class MediaJobManager(
 
     suspend fun delete(ids: List<Long>, mediaType: MediaType){
         val stores = getEmbedStores(mediaType)
-        removeStaleMedia(ids, mediaType, stores, mediaMetadataRepository)
+        mediaMetadataRepository.deleteByMediaIds(ids, mediaType, stores)
     }
 
     suspend fun trash(items: List<MediaItem>){

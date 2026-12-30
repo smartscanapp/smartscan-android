@@ -4,6 +4,8 @@ import com.fpf.smartscan.core.data.mappers.toDomain
 import com.fpf.smartscan.core.data.mappers.toEntity
 import com.fpf.smartscan.core.media.MediaItem
 import com.fpf.smartscan.core.media.MediaType
+import com.fpf.smartscansdk.core.embeddings.FileEmbeddingStore
+import kotlin.collections.forEach
 
 class MediaMetadataRepository(
     private val dao: MediaMetadataDao
@@ -306,8 +308,13 @@ class MediaMetadataRepository(
     }
 
     suspend fun markDuplicates(ids: List<Long>, mediaType: MediaType) = dao.markDuplicates(ids, mediaType)
-    suspend fun deleteByMediaIds(ids: List<Long>, type: MediaType) = dao.deleteByIds(ids, type)
 
     suspend fun clear() = dao.clear()
+
+    suspend fun deleteByMediaIds(ids: List<Long>, type: MediaType, embedStores: List<FileEmbeddingStore>){
+        dao.deleteByIds(ids, type)
+        embedStores.forEach { it.remove(ids) }
+    }
+
 
 }

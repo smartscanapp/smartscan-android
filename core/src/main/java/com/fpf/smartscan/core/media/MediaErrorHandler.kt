@@ -4,9 +4,7 @@ import android.content.ContentUris
 import android.net.Uri
 import android.provider.MediaStore
 import coil3.compose.AsyncImagePainter
-import com.fpf.smartscansdk.core.embeddings.FileEmbeddingStore
 import android.util.Log
-import com.fpf.smartscan.core.data.media.MediaMetadataRepository
 import java.io.FileNotFoundException
 import java.lang.SecurityException
 
@@ -29,12 +27,3 @@ fun onMediaLoadingError( error: AsyncImagePainter.State.Error, onDelete: (Long, 
         }
     }
 }
-
-suspend fun removeStaleMedia(idsToPurge: List<Long>, type: MediaType, embedStores: List<FileEmbeddingStore>, mediaMetadataRepository:MediaMetadataRepository){
-    embedStores.forEach {
-        it.remove(idsToPurge)
-    }
-    mediaMetadataRepository.deleteByMediaIds(idsToPurge, type)
-    mediaMetadataRepository.deleteByMediaIds(idsToPurge, type)
-}
-
