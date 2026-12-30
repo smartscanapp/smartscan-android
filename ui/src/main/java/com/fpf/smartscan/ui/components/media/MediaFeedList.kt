@@ -1,4 +1,4 @@
-package com.fpf.smartscan.ui.components.concepts
+package com.fpf.smartscan.ui.components.media
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
@@ -47,10 +47,7 @@ import androidx.paging.compose.LazyPagingItems
 import coil3.compose.AsyncImagePainter
 import com.fpf.smartscan.core.media.MediaItem
 import com.fpf.smartscan.core.media.MediaType
-import com.fpf.smartscan.ui.components.media.MediaItemFeedCard
-import com.fpf.smartscan.ui.components.media.ImageDisplay
 import com.fpf.smartscan.core.media.PlayerPool
-import com.fpf.smartscan.ui.components.media.VideoDisplay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import kotlin.math.max
@@ -58,7 +55,7 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 
 @Composable
-fun ConceptItemsList(
+fun MediaFeedList(
     isVisible: Boolean,
     playerPool: PlayerPool,
     items: LazyPagingItems<MediaItem>,
@@ -125,7 +122,7 @@ fun ConceptItemsList(
             )
         }
             .distinctUntilChanged()
-            .collect { (index, offset, visibleVideos) ->
+            .collect { [index, offset, visibleVideos] ->
                 val visibleItemCount = listState.layoutInfo.visibleItemsInfo.size
                 val movedDown = index > previousIndex || (index == previousIndex && offset > previousOffset)
                 val movedUp = index < previousIndex || (index == previousIndex && offset < previousOffset)
@@ -159,7 +156,7 @@ fun ConceptItemsList(
                     }
 
                 val currentVisibleFraction = visibleVideos.firstOrNull { it.first.id == playingVideoId }?.second ?: 0f
-                val eligibleVideos = visibleVideos.filter { (_, fraction) ->
+                val eligibleVideos = visibleVideos.filter { [_, fraction] ->
                     fraction >= minimumVisibilityFraction
                 }
                 val mostVisibleVideo = eligibleVideos.maxByOrNull { it.second }
@@ -168,7 +165,7 @@ fun ConceptItemsList(
                     playingVideoId = mostVisibleVideo?.first?.id
                 }
 
-            visibleVideos.forEach { (video, visibilityFraction) ->
+            visibleVideos.forEach { [video, visibilityFraction] ->
                 playerPool.assign(video.id)?.let { player ->
                     if (player.currentMediaItem?.localConfiguration?.uri != video.uri) {
                         player.setMediaItem(ExoMediaItem.fromUri(video.uri))

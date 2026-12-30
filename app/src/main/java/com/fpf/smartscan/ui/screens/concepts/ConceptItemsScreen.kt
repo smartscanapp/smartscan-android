@@ -47,7 +47,7 @@ import com.fpf.smartscan.core.media.format
 import com.fpf.smartscan.ui.components.navigation.TopBarState
 import com.fpf.smartscan.ui.action.MenuActionConfig
 import com.fpf.smartscan.ui.components.common.DropDownMenuWrapper
-import com.fpf.smartscan.ui.components.concepts.ConceptItemsList
+import com.fpf.smartscan.ui.components.media.MediaFeedList
 import com.fpf.smartscan.ui.components.media.MediaViewer
 import com.fpf.smartscan.ui.components.pickers.OptionPicker
 import com.fpf.smartscan.ui.components.placeholders.EmptyItemsScreen
@@ -193,7 +193,7 @@ fun ConceptItemsScreen(
             modifier = Modifier.fillMaxSize(),
             verticalArrangement = Arrangement.Top
         ) {
-            ConceptItemsList(
+            MediaFeedList(
                 isVisible = !isEmpty,
                 items = conceptItems,
                 playerPool = playerPool,
