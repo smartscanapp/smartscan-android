@@ -21,13 +21,15 @@
     <string name="concept_reminders_channel_description">Notifications for concept reminders</string>
     <string name="index_channel_description">Notifications for scan updates</string>
     <string name="service_index_channel_name">Index service</string>
+    <string name="service_cluster_channel_name">Media organiser service</string>
     <string name="service_dedupe_channel_name">Image de-duplication </string>
     <string name="notif_title_dedupe_service">Finding duplicate images</string>
     <string name="notif_title_media_index_service">Scanning media</string>
-    <string name="notif_content_media_index_service">Scan in progress, this can take a few minutes.</string>
+    <string name="notif_title_cluster_service">Organising media</string>
+    <string name="notif_title_cluster_error_service">Error organising media</string>
     <string name="notif_title_index_error_service">%1$s scan error</string>
     <string name="notif_content_index_error_service">An error occurred during scan. Try re-scanning.</string>
-    <string name="notif_content_cluster_error_service">A clustering error occurred during scan. Try re-scanning.</string>
+    <string name="notif_content_cluster_error_service">An error occurred while organising your media. Try re-scanning.</string>
     <string name="notif_content_missing_api_key_error_service">Missing required API key. Add it in settings and re-scan.</string>
     <string name="notif_content_index_error_invalid_api_key">Invalid API key. Check your API key and try again.</string>
     <string name="notif_content_index_error_rate_limit">Too many requests. Please wait and try again.</string>

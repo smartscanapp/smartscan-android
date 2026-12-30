@@ -1,13 +1,9 @@
 package com.fpf.smartscan.core.index
 
 import android.app.Application
-import android.util.Log
 import com.fpf.smartscan.core.data.media.MediaMetadataRepository
 import com.fpf.smartscan.core.media.MediaType
-import com.fpf.smartscan.core.cluster.ClusterManager
-import com.fpf.smartscan.core.errors.AppException
 import com.fpf.smartscan.core.media.MediaItem
-import com.fpf.smartscansdk.core.cluster.Cluster
 import com.fpf.smartscansdk.core.embeddings.FileEmbeddingStore
 import com.fpf.smartscansdk.core.embeddings.ImageEmbeddingProvider
 import com.fpf.smartscansdk.core.processors.Concurrency
@@ -22,7 +18,6 @@ class LocalIndexJobManager(
     private val imageEmbedStore: FileEmbeddingStore,
     private val videoEmbedStore: FileEmbeddingStore,
     private val mediaMetadataRepository: MediaMetadataRepository,
-    private val clusterManager: ClusterManager,
     private val useListener: Boolean = true
 ) {
     companion object {
@@ -32,7 +27,6 @@ class LocalIndexJobManager(
     suspend fun run(
         images: List<MediaItem>,
         videos: List<MediaItem>,
-        seeds: List<Cluster>? = null,
         onResult: (suspend (ProcessorResult, MediaType) -> Unit )? = null
     ):  Map<MediaType, ProcessorResult>{
         try {
@@ -71,13 +65,6 @@ class LocalIndexJobManager(
             val videosResult = videoIndexer.index(videos)
             results[ MediaType.VIDEO] = videosResult
             onResult?.invoke(videosResult,  MediaType.VIDEO)
-
-            try {
-                val unclusteredItemIdsMap = mediaMetadataRepository.getUnclusteredItemIds()
-                clusterManager.cluster(unclusteredItemIdsMap, seeds?: emptyList())
-            } catch (e: Exception) {
-                throw AppException.ClusterException(cause = e)
-            }
             return results
         }
         finally {

@@ -124,7 +124,6 @@ class IndexWorker(context: Context, workerParams: WorkerParameters) :
     private val imageEmbedder by lazy { ClipImageEmbedder(ModelAssetSource.Resource(applicationContext.resources, R.raw.clip_image_encoder_quant))}
     private val textEmbedder by lazy { modelRepository.getMiniLmTextEmbedder() }
     private val mediaMetadataRepository: MediaMetadataRepository by inject()
-    private val clusterManager: ClusterManager by inject()
     private val imageEmbedStore: FileEmbeddingStore by inject(IMAGE_EMBED_STORE)
     private val videoEmbedStore: FileEmbeddingStore by inject(VIDEO_EMBED_STORE)
     private val imageConceptsEmbedStore: FileEmbeddingStore by inject(CONCEPT_IMAGE_EMBED_STORE)
@@ -162,7 +161,6 @@ class IndexWorker(context: Context, workerParams: WorkerParameters) :
                 imageEmbedStore = imageEmbedStore,
                 videoEmbedStore = videoEmbedStore,
                 mediaMetadataRepository = mediaMetadataRepository,
-                clusterManager=clusterManager,
                 useListener = !isBackgroundScan
             )
 
@@ -170,6 +168,7 @@ class IndexWorker(context: Context, workerParams: WorkerParameters) :
                 indexMediaBackground(localIndexJobManager, cloudIndexJobManager)
             }else if (indexJob != null){
                 indexMedia( localIndexJobManager, cloudIndexJobManager)
+                ClusterWorker.cluster(applicationContext)
             }
 
             return@withContext Result.success()
@@ -271,7 +270,7 @@ class IndexWorker(context: Context, workerParams: WorkerParameters) :
         }
         when(processorResult){
             is ProcessorResult.Success -> {
-                val (minutes, seconds) = getTimeInMinutesAndSeconds(processorResult.timeElapsed)
+                val [minutes, seconds] = getTimeInMinutesAndSeconds(processorResult.timeElapsed)
                 val indexCompleteTitle = applicationContext.getString(R.string.notif_title_index_complete)
                 val notificationText = "Total ${mediaType.name.lowercase()}s indexed: ${processorResult.totalProcessed}, Time: ${minutes}m ${seconds}s"
 
@@ -297,7 +296,7 @@ class IndexWorker(context: Context, workerParams: WorkerParameters) :
         }
         when(processorResult){
             is ProcessorResult.Success -> {
-                val (minutes, seconds) = getTimeInMinutesAndSeconds(processorResult.timeElapsed)
+                val [minutes, seconds] = getTimeInMinutesAndSeconds(processorResult.timeElapsed)
                 val indexCompleteTitle = applicationContext.getString(R.string.notif_title_index_complete)
                 val notificationText = "Total ${mediaType.name.lowercase()}s indexed: ${processorResult.totalProcessed}, Time: ${minutes}m ${seconds}s"
                 if(!isBackgroundScan && mediaType in mediaTypes || processorResult.totalProcessed > 0 ){
@@ -318,12 +317,6 @@ class IndexWorker(context: Context, workerParams: WorkerParameters) :
 
     private fun handleError(e: Exception){
         when(e) {
-            is AppException. ClusterException ->  {
-                Log.e(TAG, "Indexing error", e)
-                val title = applicationContext.getString(R.string.notif_title_index_error_service, "Media")
-                val content = applicationContext.getString(R.string.notif_content_cluster_error_service)
-                showNotification(applicationContext, title, text = content, channelId = NotificationChannels.INDEX, id=NOTIFICATION_ID)
-            }
             is CancellationException -> {
                 val cancelledTitle = applicationContext.getString(R.string.notif_content_index_scan_cancelled_title)
                 showNotification(applicationContext, title=cancelledTitle, channelId = NotificationChannels.INDEX, id =NOTIFICATION_ID)
