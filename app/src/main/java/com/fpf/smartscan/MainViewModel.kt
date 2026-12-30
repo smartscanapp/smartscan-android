@@ -26,11 +26,13 @@ import com.fpf.smartscan.core.tag.TagManager
 import com.fpf.smartscan.settings.loadSettings
 import com.fpf.smartscan.permissions.StorageAccess
 import com.fpf.smartscan.permissions.getStorageAccess
+import com.fpf.smartscan.workers.ClusterWorker
 import com.fpf.smartscan.workers.ConceptsReminderWorker
 import com.fpf.smartscan.workers.DedupeWorker
 import com.fpf.smartscan.workers.IndexWorker
 import com.fpf.smartscan.workers.cancelWorker
 import com.fpf.smartscan.workers.isWorkScheduled
+import com.fpf.smartscan.workers.observeWorker
 import com.fpf.smartscansdk.core.embeddings.FileEmbeddingStore
 import com.fpf.smartscansdk.ml.models.ModelName
 import com.fpf.smartscansdk.ml.models.ModelRegistry
@@ -81,13 +83,7 @@ class MainViewModel(
     val hasIndexedImages: StateFlow<Boolean?> = _hasIndexedImages
     val hasIndexedVideos: StateFlow<Boolean?> = _hasIndexedVideos
 
-    private val workManager = WorkManager.getInstance(application)
-
-    val isIndexing: Flow<Boolean> = workManager
-        .getWorkInfosForUniqueWorkFlow(IndexWorker.ONE_TIME_WORKER_NAME)
-        .map { workInfos ->
-            workInfos.any { it.state == WorkInfo.State.RUNNING }
-        }
+    val isIndexing: Flow<Boolean> = observeWorker(application, IndexWorker.ONE_TIME_WORKER_NAME)
 
     val versionName: String? = try {
         val packageInfo = application.packageManager.getPackageInfo(application.packageName, 0)

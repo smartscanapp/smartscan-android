@@ -98,6 +98,12 @@ class App : Application() {
             NotificationManager.IMPORTANCE_LOW
         )
 
+        val clusterServiceChannel = NotificationChannel(
+            NotificationChannels.CLUSTER_SERVICE,
+            getString(R.string.service_cluster_channel_name),
+            NotificationManager.IMPORTANCE_LOW
+        )
+
         val dedupeServiceChannel = NotificationChannel(
             NotificationChannels.DEDUPE_SERVICE,
             getString(R.string.service_dedupe_channel_name),
@@ -113,7 +119,7 @@ class App : Application() {
         }
 
         notificationManager.createNotificationChannels(
-            listOf(indexChannel, indexServiceChannel, conceptRemindersChannel, dedupeServiceChannel)
+            listOf(indexChannel, indexServiceChannel, conceptRemindersChannel, dedupeServiceChannel, clusterServiceChannel)
         )
     }
 

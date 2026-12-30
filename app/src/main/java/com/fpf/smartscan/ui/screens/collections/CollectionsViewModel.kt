@@ -10,7 +10,10 @@ import com.fpf.smartscan.core.collections.MediaCollection
 import com.fpf.smartscan.core.collections.CollectionType
 import com.fpf.smartscan.core.tag.TagManager
 import com.fpf.smartscan.ui.utils.SelectionUtils
+import com.fpf.smartscan.workers.ClusterWorker
+import com.fpf.smartscan.workers.observeWorker
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -85,6 +88,8 @@ class CollectionsViewModel(
 
     private val _event = MutableSharedFlow<CollectionEvent>()
     val event = _event.asSharedFlow()
+
+    val isClustering: Flow<Boolean> = observeWorker(application, ClusterWorker.TAG)
 
     fun onAction(action: CollectionAction){
         when(action){
