@@ -31,7 +31,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.fpf.smartscan.ui.components.pickers.DirectoryPicker
 import com.fpf.smartscan.R
-import com.fpf.smartscan.navigation.SettingsRoutes
+import com.fpf.smartscan.settings.SettingsRoutes
 import com.fpf.smartscan.ui.components.common.TextInput
 import com.fpf.smartscan.ui.components.models.ModelsList
 import com.fpf.smartscan.ui.components.navigation.TopBarState

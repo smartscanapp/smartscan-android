@@ -32,7 +32,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.fpf.smartscan.R
 import androidx.core.net.toUri
 import com.fpf.smartscan.navigation.Routes
-import com.fpf.smartscan.navigation.SettingsRoutes
+import com.fpf.smartscan.settings.SettingsRoutes
 import com.fpf.smartscan.ui.components.navigation.TopBarState
 import com.fpf.smartscan.ui.action.SettingActionConfig
 import com.fpf.smartscan.ui.components.pickers.OptionPicker
