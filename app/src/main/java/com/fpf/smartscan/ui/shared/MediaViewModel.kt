@@ -1,4 +1,4 @@
-package com.fpf.smartscan
+package com.fpf.smartscan.ui.shared
 
 import android.util.Log
 import androidx.lifecycle.ViewModel
@@ -26,7 +26,7 @@ class MediaViewModel(
     }
 
     fun delete(items: List<MediaItem>){
-        val (images, videos) = items.partition { it.type == MediaType.IMAGE }
+        val [images, videos] = items.partition { it.type == MediaType.IMAGE }
         viewModelScope.launch(Dispatchers.IO) {
             if(images.isNotEmpty()) mediaJobManager.delete(images.map{it.id}, MediaType.IMAGE)
             if(videos.isNotEmpty()) mediaJobManager.delete(videos.map{it.id}, MediaType.VIDEO)

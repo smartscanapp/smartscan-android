@@ -51,7 +51,7 @@ import com.fpf.smartscan.ui.components.media.MediaFeedList
 import com.fpf.smartscan.ui.components.media.MediaViewer
 import com.fpf.smartscan.ui.components.pickers.OptionPicker
 import com.fpf.smartscan.ui.components.placeholders.EmptyItemsScreen
-import com.fpf.smartscan.MediaViewModel
+import com.fpf.smartscan.ui.shared.MediaViewModel
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable

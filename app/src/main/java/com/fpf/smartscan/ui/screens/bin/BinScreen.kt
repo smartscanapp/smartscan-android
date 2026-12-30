@@ -60,7 +60,7 @@ import com.fpf.smartscan.ui.components.common.Grid
 import com.fpf.smartscan.ui.components.media.MediaItemCard
 import com.fpf.smartscan.ui.components.media.MediaViewer
 import com.fpf.smartscan.ui.components.placeholders.EmptyItemsScreen
-import com.fpf.smartscan.MediaViewModel
+import com.fpf.smartscan.ui.shared.MediaViewModel
 import com.fpf.smartscan.ui.components.navigation.TopBarState
 import kotlinx.coroutines.flow.StateFlow
 import org.koin.compose.viewmodel.koinViewModel

@@ -63,7 +63,7 @@ import com.fpf.smartscan.ui.components.media.MediaItemCard
 import com.fpf.smartscan.ui.components.search.RecentSearchesList
 import com.fpf.smartscan.ui.components.search.FilterControls
 import com.fpf.smartscan.ui.components.search.MultiModalSearcher
-import com.fpf.smartscan.MediaViewModel
+import com.fpf.smartscan.ui.shared.MediaViewModel
 import com.fpf.smartscan.ui.components.navigation.TopBarState
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.StateFlow
