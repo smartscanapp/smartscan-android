@@ -81,7 +81,8 @@ val viewModelModule = module {
             application = get(),
             modelRepository = get(),
             sharedPrefs = get(),
-            encryptedStorage = get()
+            encryptedStorage = get(),
+            backupManager = get()
         )
     }
 

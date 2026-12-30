@@ -31,7 +31,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.fpf.smartscan.R
 import androidx.core.net.toUri
+import com.fpf.smartscan.core.data.BackupEventType
 import com.fpf.smartscan.navigation.Routes
+import com.fpf.smartscan.core.data.BackupManager.Companion.BACKUP_FILENAME
 import com.fpf.smartscan.settings.SettingsRoutes
 import com.fpf.smartscan.ui.components.navigation.TopBarState
 import com.fpf.smartscan.ui.action.SettingActionConfig
@@ -39,7 +41,6 @@ import com.fpf.smartscan.ui.components.pickers.OptionPicker
 import com.fpf.smartscan.ui.components.settings.SettingSection
 import com.fpf.smartscan.ui.theme.ColorSchemeType
 import com.fpf.smartscan.ui.theme.ThemeMode
-import com.fpf.smartscan.core.utils.BackupUtils.BACKUP_FILENAME
 import com.fpf.smartscan.ui.theme.format
 
 @Composable
@@ -47,6 +48,7 @@ fun SettingsScreen(
     viewModel: SettingsViewModel = viewModel(),
     onNavigate: (String) -> Unit,
     onTopBarChange: (TopBarState) -> Unit,
+    onRestoreStart: () -> Unit,
     onRestartApp: () -> Unit,
     onScanRefresh: () -> Unit,
     onScanRebuild: () -> Unit,
@@ -98,7 +100,8 @@ fun SettingsScreen(
 
     LaunchedEffect(Unit) {
         viewModel.backupEvent.collect { event ->
-            Toast.makeText(context, event.message, Toast.LENGTH_SHORT).show()
+            event.message?.let{ Toast.makeText(context, it, Toast.LENGTH_SHORT).show()}
+
             when(event.type){
                 BackupEventType.RESTORE -> if(event.success) onRestartApp()
                 else -> {}
@@ -132,6 +135,7 @@ fun SettingsScreen(
     val restoreLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         uri?.let { selectedUri ->
             context.contentResolver.takePersistableUriPermission(selectedUri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            onRestoreStart()
             viewModel.restore(selectedUri)
         }
     }

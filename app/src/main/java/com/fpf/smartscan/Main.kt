@@ -60,7 +60,6 @@ import com.fpf.smartscan.utils.rememberNetworkAvailable
 import com.fpf.smartscansdk.ml.models.ModelName
 import org.koin.compose.viewmodel.koinViewModel
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun Main(
     intentSearchQuery: SemanticSearchQuery?,
@@ -156,7 +155,7 @@ fun Main(
 
     LaunchedEffect(Unit) {
         mainViewModel.benchmarkResult.collect { results ->
-            results.entries.forEachIndexed { idx, (mediaType, res) ->
+            results.entries.forEachIndexed { idx, [mediaType, res] ->
                 val resultMessage = "$mediaType: macroPrecision=${res.macroPrecision}, macroRecall=${res.macroRecall}"
                 Log.i("benchmarkResult", "benchmarkResult[$mediaType]=$res")
 
@@ -347,6 +346,7 @@ fun Main(
                             onNavigate = { route: String ->
                                 navController.navigate(route)
                             },
+                            onRestoreStart = {mainViewModel.closeDb()},
                             onRestartApp = onRestartApp,
                             onScanRebuild = { showScanAndRebuildModal = true },
                             onScanRefresh = { showRefreshScanModel = true },

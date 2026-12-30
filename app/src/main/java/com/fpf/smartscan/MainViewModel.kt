@@ -16,6 +16,7 @@ import com.fpf.smartscan.benchmarks.ClusterBenchmark
 import com.fpf.smartscan.benchmarks.ClusterBenchmarkResult
 import com.fpf.smartscan.core.cluster.ClusterManager
 import com.fpf.smartscan.core.data.DataSyncHelper
+import com.fpf.smartscan.core.data.MediaDatabase
 import com.fpf.smartscan.core.models.ModelRepository
 import com.fpf.smartscan.core.data.media.MediaMetadataRepository
 import com.fpf.smartscan.core.index.ImageIndexListener
@@ -207,6 +208,10 @@ class MainViewModel(
     }
     fun cancelIndexing(){
         cancelWorker(application, IndexWorker.ONE_TIME_WORKER_NAME, null)
+    }
+
+    fun closeDb(){
+        MediaDatabase.close()
     }
 
     fun runClusterBenchmark(

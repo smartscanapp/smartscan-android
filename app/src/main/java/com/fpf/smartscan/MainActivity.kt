@@ -14,11 +14,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.lifecycleScope
+import com.fpf.smartscan.core.data.BackupManager
 import com.fpf.smartscan.core.media.MediaType
 import com.fpf.smartscan.core.search.SemanticSearchQuery
 import com.fpf.smartscan.settings.loadSettings
 import com.fpf.smartscan.ui.theme.ThemeManager
-import com.fpf.smartscan.core.utils.BackupUtils
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import org.koin.android.ext.android.inject
@@ -26,6 +26,7 @@ import org.koin.android.ext.android.inject
 
 class MainActivity : ComponentActivity() {
     private val sharedPrefs: SharedPreferences by inject()
+    private val backupManager: BackupManager by inject()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -92,10 +93,10 @@ class MainActivity : ComponentActivity() {
     }
 
     fun restartApp() {
-        val cachedDb = BackupUtils.checkCachedDb(application)
+        val cachedDb = backupManager.checkCachedDb(application)
         val isRestoreRequired = cachedDb != null
         if (isRestoreRequired) {
-            BackupUtils.restoreDbFromCache(application, cachedDb)
+            backupManager.restoreDbFromCache(application, cachedDb)
         }
 
         App.resetKoin(application)
