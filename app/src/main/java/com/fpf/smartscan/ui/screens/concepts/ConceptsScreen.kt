@@ -51,6 +51,7 @@ import com.fpf.smartscan.ui.components.common.SlideRevealBox
 import com.fpf.smartscan.ui.components.modals.TextInputModal
 import com.fpf.smartscan.R
 import androidx.compose.ui.res.stringResource
+import com.fpf.smartscan.cloud.utils.rememberWifiConnected
 import com.fpf.smartscan.core.concepts.Concept
 import com.fpf.smartscan.core.collections.CollectionType
 import com.fpf.smartscan.ui.components.navigation.TopBarState
@@ -64,7 +65,6 @@ import com.fpf.smartscan.ui.components.common.DropDownMenuWrapper
 import com.fpf.smartscan.ui.components.common.LoadingIndicator
 import com.fpf.smartscan.ui.components.common.StaggeredGrid
 import com.fpf.smartscan.ui.components.concepts.ConceptCard
-import com.fpf.smartscan.utils.isConnectedToWifi
 import kotlinx.coroutines.flow.StateFlow
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -92,6 +92,7 @@ fun ConceptsScreen(
     }
     val concepts by viewModel.concepts.collectAsState()
     val isConceptsVisible = concepts.isNotEmpty()
+    val isConnectedToWifi = rememberWifiConnected(context)
 
     // actions
     var showMenu by remember { mutableStateOf(false) }
@@ -121,7 +122,7 @@ fun ConceptsScreen(
         MenuActionConfig.Button(
             label = stringResource(R.string.concepts_generate_summaries_menu_action),
             onClick = {
-                if(isConnectedToWifi(context)){
+                if(isConnectedToWifi){
                     onGenerateSummaries()
                 }else{
                     showWifiWarning = true

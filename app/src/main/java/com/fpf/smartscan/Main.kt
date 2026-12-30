@@ -25,6 +25,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.fpf.smartscan.cloud.utils.rememberNetworkAvailable
 import com.fpf.smartscan.core.concepts.Concept
 import com.fpf.smartscan.core.models.ModelDownloadStatus
 import com.fpf.smartscan.core.index.IndexingStatus
@@ -57,7 +58,6 @@ import com.fpf.smartscan.ui.screens.settings.SettingsDetailScreen
 import com.fpf.smartscan.ui.screens.settings.SettingsScreen
 import com.fpf.smartscan.ui.screens.settings.SettingsViewModel
 import com.fpf.smartscan.ui.shared.MediaViewModel
-import com.fpf.smartscan.utils.rememberNetworkAvailable
 import com.fpf.smartscansdk.ml.models.ModelName
 import org.koin.compose.viewmodel.koinViewModel
 
